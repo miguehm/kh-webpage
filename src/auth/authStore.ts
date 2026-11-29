@@ -61,7 +61,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     const baseUrl = normalizeBaseUrl(baseUrlInput || DEFAULT_BASE_URL)
     const apiKey = apiKeyInput.trim()
     setApiConfig({ baseUrl, apiKey })
-    await writeCredentials({ baseUrl, apiKey })
+    try {
+      await writeCredentials({ baseUrl, apiKey })
+    } catch {
+      set({ status: 'error', error: 'No se pudo guardar la clave en este dispositivo' })
+      return false
+    }
     set({ baseUrl, apiKey, error: null, status: 'checking' })
     return get().validate()
   },
@@ -109,7 +114,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   clear: async () => {
-    await clearCredentials()
+    try {
+      await clearCredentials()
+    } catch {
+      // Local state is still cleared below.
+    }
     setApiConfig({ baseUrl: DEFAULT_BASE_URL, apiKey: '' })
     set({
       baseUrl: DEFAULT_BASE_URL,
