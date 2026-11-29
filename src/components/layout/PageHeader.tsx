@@ -17,7 +17,7 @@ export function PageHeader({
         <div className="mb-3 flex items-center gap-2">
           <Logo />
           {eyebrow && (
-            <span className="rounded-full border border-border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+            <span className="shrink-0 whitespace-nowrap rounded-full border border-border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
               {eyebrow}
             </span>
           )}
