@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { ListTodo, Plus, Search } from 'lucide-react'
+import { useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { PageHeader } from '../components/layout/PageHeader'
 import { SyncStatus } from '../components/layout/SyncStatus'
@@ -30,6 +31,15 @@ export function TodosPage() {
   const [tag, setTag] = useState<string | null>(null)
   const [editorOpen, setEditorOpen] = useState(false)
   const [editing, setEditing] = useState<TodoView | null>(null)
+  const [searchParams] = useSearchParams()
+  const newParam = searchParams.get('new')
+
+  useEffect(() => {
+    if (newParam === '1') {
+      setEditing(null)
+      setEditorOpen(true)
+    }
+  }, [newParam])
 
   const counts = useMemo(() => computeTodoCounts(todos ?? []), [todos])
   const visible = useMemo(

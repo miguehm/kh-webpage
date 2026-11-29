@@ -1,0 +1,76 @@
+import { describe, expect, it } from 'vitest'
+import {
+  computeShoppingCounts,
+  computeShoppingTotals,
+  computeTodoCounts,
+  filterShopping,
+  filterTodos,
+  groupShoppingByTag,
+} from './selectors'
+import type { ShoppingItem, Todo } from './types'
+
+const todo = (id: string, overrides: Partial<Todo> = {}): Todo => ({
+  id,
+  title: id,
+  tags: [],
+  done: false,
+  created_at: '2026-11-29T10:00:00Z',
+  updated_at: '2026-11-29T10:00:00Z',
+  revision: 1,
+  ...overrides,
+})
+
+const shopping = (id: string, overrides: Partial<ShoppingItem> = {}): ShoppingItem => ({
+  id,
+  title: id,
+  tags: [],
+  quantity: 1,
+  currency: 'MXN',
+  purchased: false,
+  created_at: '2026-11-29T10:00:00Z',
+  updated_at: '2026-11-29T10:00:00Z',
+  purchased_at: null,
+  revision: 1,
+  ...overrides,
+})
+
+describe('selectors', () => {
+  it('computes todo counts and due filters', () => {
+    const todos = [
+      todo('a', { due_date: '2026-11-28' }),
+      todo('b', { due_date: '2026-11-30' }),
+      todo('c', { due_date: '2026-12-01' }),
+      todo('d', { done: true }),
+    ]
+    const counts = computeTodoCounts(todos, { today: '2026-11-29', dueDays: 3 })
+    expect(counts).toMatchObject({ open: 3, done: 1, total: 4, overdue: 1, due_soon: 2 })
+    expect(filterTodos(todos, { status: 'overdue' }).map((t) => t.id)).toEqual(['a'])
+    expect(filterTodos(todos, { status: 'due_soon' }).map((t) => t.id)).toEqual(['b', 'c'])
+  })
+
+  it('computes shopping counts and MXN totals', () => {
+    const items = [
+      shopping('a', { price_minor: 480, tags: ['lacteos'] }),
+      shopping('b', { price_minor: 350, tags: ['frescos'] }),
+      shopping('c', { purchased: true, price_minor: 899, tags: ['limpieza'] }),
+      shopping('d'),
+    ]
+    const counts = computeShoppingCounts(items, { today: '2026-11-29', dueDays: 3 })
+    const totals = computeShoppingTotals(items)
+    expect(counts).toMatchObject({ open: 3, purchased: 1, total: 4 })
+    expect(totals).toEqual({
+      currency: 'MXN',
+      open_minor: 830,
+      purchased_minor: 899,
+      total_minor: 1729,
+      unpriced_open: 1,
+    })
+    expect(filterShopping(items, { status: 'purchased' }).map((item) => item.id)).toEqual(['c'])
+    expect(groupShoppingByTag(items).map((group) => group.tag)).toEqual([
+      'frescos',
+      'lacteos',
+      'limpieza',
+      '',
+    ])
+  })
+})

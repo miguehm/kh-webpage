@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { CheckCheck, Plus, ShoppingBasket, SlidersHorizontal, Trash2 } from 'lucide-react'
+import { useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { PageHeader } from '../components/layout/PageHeader'
 import { SyncStatus } from '../components/layout/SyncStatus'
@@ -46,6 +47,19 @@ export function ShoppingPage() {
   const [editorOpen, setEditorOpen] = useState(false)
   const [editing, setEditing] = useState<ShoppingView | null>(null)
   const [adding, setAdding] = useState(false)
+  const [searchParams] = useSearchParams()
+  const sharedText = searchParams.get('text')
+  const newParam = searchParams.get('new')
+
+  useEffect(() => {
+    if (newParam === '1') {
+      setEditing(null)
+      setEditorOpen(true)
+    }
+    if (sharedText) {
+      setQuickText(sharedText.slice(0, 300))
+    }
+  }, [newParam, sharedText])
 
   const counts = useMemo(() => computeShoppingCounts(items ?? []), [items])
   const totals = useMemo(() => computeShoppingTotals(items ?? []), [items])

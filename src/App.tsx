@@ -8,6 +8,7 @@ import { SettingsPage } from './pages/SettingsPage'
 import { ShoppingPage } from './pages/ShoppingPage'
 import { TodosPage } from './pages/TodosPage'
 import { startSync } from './sync/engine'
+import { requestPersistence } from './platform/storage'
 
 function Splash() {
   return (
@@ -29,6 +30,7 @@ export function App() {
 
   useEffect(() => {
     void hydrate()
+    void requestPersistence()
   }, [hydrate])
 
   useEffect(() => {

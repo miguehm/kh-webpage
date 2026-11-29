@@ -14,12 +14,37 @@ export default defineConfig({
         name: 'Kh — Tareas y compras',
         short_name: 'Kh',
         description: 'Tareas y lista de compras offline-first para hnmd.',
+        lang: 'es-MX',
+        categories: ['productivity', 'shopping'],
         theme_color: '#f6f1e7',
         background_color: '#f6f1e7',
         display: 'standalone',
         orientation: 'portrait',
         start_url: '/',
         scope: '/',
+        shortcuts: [
+          {
+            name: 'Nueva compra',
+            short_name: 'Compra',
+            url: '/shopping?new=1',
+            icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }],
+          },
+          {
+            name: 'Nueva tarea',
+            short_name: 'Tarea',
+            url: '/todos?new=1',
+            icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }],
+          },
+        ],
+        share_target: {
+          action: '/shopping',
+          method: 'GET',
+          params: {
+            title: 'title',
+            text: 'text',
+            url: 'url',
+          },
+        },
         icons: [
           {
             src: '/icons/icon-192.png',
