@@ -5,6 +5,7 @@ import {
   BackgroundTaskStatus,
   NativeBackgroundTask,
 } from '@capgo/capacitor-background-task'
+import { notifyBackgroundSync } from './notifications'
 
 const native = Capacitor.isNativePlatform()
 const TASK_NAME = 'kh-sync'
@@ -19,7 +20,12 @@ export function setupBackgroundSync(): void {
   BackgroundTask.defineTask(TASK_NAME, async () => {
     try {
       const { syncNow } = await import('../sync/engine')
-      await syncNow('background')
+      const outcome = await syncNow('background')
+      if (outcome?.ok && outcome.pushed > 0) {
+        await notifyBackgroundSync({ pushed: outcome.pushed, failed: false })
+      } else if (outcome && !outcome.ok && !outcome.offline) {
+        await notifyBackgroundSync({ pushed: 0, failed: true })
+      }
       return BackgroundTaskResult.Success
     } catch {
       return BackgroundTaskResult.Failed

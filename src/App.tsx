@@ -10,6 +10,7 @@ import { TodosPage } from './pages/TodosPage'
 import { startSync } from './sync/engine'
 import { requestPersistence } from './platform/storage'
 import { setupBackgroundSync } from './platform/backgroundTask'
+import { configureSyncChannel } from './platform/notifications'
 
 function Splash() {
   return (
@@ -33,6 +34,7 @@ export function App() {
     void hydrate()
     void requestPersistence()
     setupBackgroundSync()
+    void configureSyncChannel()
   }, [hydrate])
 
   useEffect(() => {

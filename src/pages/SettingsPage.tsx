@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import {
   AlertTriangle,
+  Bell,
   ChevronRight,
   Cloud,
   Database,
@@ -13,6 +14,7 @@ import {
   Sun,
   Trash2,
 } from 'lucide-react'
+import { Capacitor } from '@capacitor/core'
 import { toast } from 'sonner'
 import { useAuthStore } from '../auth/authStore'
 import { PageHeader } from '../components/layout/PageHeader'
@@ -37,6 +39,12 @@ import { syncNow } from '../sync/engine'
 import { useSyncStore } from '../sync/status'
 import { useConflictCount, usePendingCount } from '../sync/useSync'
 import { useThemeStore } from '../lib/theme'
+import {
+  configureSyncChannel,
+  requestSyncNotificationPermission,
+  setSyncNotificationsEnabled,
+  syncNotificationsEnabled,
+} from '../platform/notifications'
 
 function SettingsRow({
   icon,
@@ -84,6 +92,8 @@ export function SettingsPage() {
   const [apiKey, setApiKey] = useState(auth.apiKey)
   const [saving, setSaving] = useState(false)
   const [syncing, setSyncing] = useState(false)
+  const [syncNotifications, setSyncNotifications] = useState(() => syncNotificationsEnabled())
+  const native = Capacitor.isNativePlatform()
 
   useEffect(() => {
     setBaseUrl(auth.baseUrl)
@@ -115,6 +125,20 @@ export function SettingsPage() {
     } finally {
       setSaving(false)
     }
+  }
+
+  const toggleSyncNotifications = async () => {
+    const next = !syncNotifications
+    if (next) {
+      const granted = await requestSyncNotificationPermission()
+      if (!granted) {
+        toast.error('No se concedió permiso para las notificaciones')
+        return
+      }
+      await configureSyncChannel()
+    }
+    setSyncNotificationsEnabled(next)
+    setSyncNotifications(next)
   }
 
   const manualSync = async () => {
@@ -219,6 +243,18 @@ export function SettingsPage() {
           value={String(conflicts)}
           onClick={() => setConflictsOpen(true)}
         />
+        {native && (
+          <>
+            <Separator />
+            <SettingsRow
+              icon={<Bell className="h-4 w-4" />}
+              title="Avisos de sync"
+              description="Notificación silenciosa al sincronizar en segundo plano"
+              value={syncNotifications ? 'Activados' : 'Desactivados'}
+              onClick={() => void toggleSyncNotifications()}
+            />
+          </>
+        )}
       </section>
 
       <section className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">

@@ -45,6 +45,15 @@ import { useSyncStore } from './status'
 const PAGE_SIZE = 500
 const MAX_PAGES = 20
 
+export interface SyncOutcome {
+  ok: boolean
+  reason: string
+  pushed: number
+  at: string
+  error?: string
+  offline?: boolean
+}
+
 let syncing = false
 let started = false
 let cleanup: (() => void) | null = null
@@ -293,17 +302,20 @@ async function hasDueOps(): Promise<boolean> {
   return ops.some((op) => op.nextAttemptAt <= Date.now())
 }
 
-async function pushOutbox(): Promise<void> {
+async function pushOutbox(): Promise<number> {
   const ops = await pendingOps()
+  let pushed = 0
   for (const op of ops) {
     if (op.nextAttemptAt > Date.now()) continue
     try {
       await pushOne(op)
       await deleteOp(op)
+      pushed += 1
     } catch (error) {
       if (error instanceof ApiError && error.isConflict) {
         await reconcile(op, error)
         await deleteOp(op)
+        pushed += 1
         continue
       }
       if (error instanceof ApiError && error.status === 404) {
@@ -323,38 +335,45 @@ async function pushOutbox(): Promise<void> {
       await deleteOp(op)
     }
   }
+  return pushed
 }
 
-export async function syncNow(reason = 'manual'): Promise<void> {
-  if (syncing) return
+export async function syncNow(reason = 'manual'): Promise<SyncOutcome | null> {
+  if (syncing) return null
+  const at = new Date().toISOString()
   const { apiKey } = useAuthStore.getState()
   if (!apiKey) {
     setSync({ state: 'auth', error: 'Falta la API key' })
-    return
+    return { ok: false, reason, pushed: 0, at, error: 'Falta la API key' }
   }
   if (!(await isOnline())) {
     setSync({ state: 'offline', error: null })
     await refreshSyncCounts()
-    return
+    return { ok: false, reason, pushed: 0, at, error: 'Sin conexión', offline: true }
   }
 
   syncing = true
+  let pushed = 0
   setSync({ state: 'syncing', error: null })
   try {
-    await pushOutbox()
+    pushed = await pushOutbox()
     await pullTodos()
     await pullShopping()
     const now = new Date().toISOString()
     await setMeta('sync.last', now)
     setSync({ state: 'idle', lastSync: now, error: null })
+    return { ok: true, reason, pushed, at: now }
   } catch (error) {
+    let offline = false
     if (error instanceof ApiError && error.isAuth) {
       setSync({ state: 'auth', error: errorMessage(error) })
     } else if (error instanceof ApiError && error.isOffline) {
+      offline = true
       setSync({ state: 'offline', error: null })
     } else {
       setSync({ state: 'error', error: errorMessage(error) })
     }
+    return { ok: false, reason, pushed, at, error: errorMessage(error), offline }
   } finally {
     syncing = false
     await refreshSyncCounts()
