@@ -1,0 +1,182 @@
+# Kh — cliente web y Android para hnmd
+
+Cliente offline-first para las tareas y la lista de compras de
+[`hnmd`](https://github.com/miguehm/go-hackernews-md). Funciona como PWA
+instalable y como app Android con Capacitor.
+
+El alcance es deliberadamente pequeño: **Tareas** y **Compras**. No incluye el
+lector de Hacker News ni las vistas Markdown para KindleHome.
+
+## Stack
+
+- React + TypeScript + Vite.
+- Tailwind CSS v4 + componentes shadcn/ui sobre Radix.
+- Dexie/IndexedDB como base local.
+- Motor de sincronización propio: outbox, ETag, `If-Match` y reconciliación.
+- PWA con `vite-plugin-pwa`.
+- Capacitor 8 para Android, con almacenamiento seguro, red y WorkManager.
+- Vitest para pruebas de dominio y repositorios.
+
+## Arranque
+
+```bash
+npm install
+cp .env.example .env
+npm run dev
+```
+
+La app pide una URL de servidor y una API key de hnmd. Por defecto apunta a
+`https://hnmd.miguehm.com/v1`. Para desarrollo local:
+
+```bash
+# en el repo del backend
+PORT=8982 API_KEYS=testkey DATA_DIR=./data go run ./cmd/server
+
+# en este repo
+VITE_DEFAULT_BASE_URL=http://localhost:8982/v1 npm run dev
+```
+
+El backend debe permitir el origen `http://localhost:5173` en `CORS_ORIGINS`
+(es uno de los valores por defecto).
+
+## Scripts
+
+| Script | Qué hace |
+|---|---|
+| `npm run dev` | Servidor de desarrollo con proxy `/v1` a `localhost:8982` |
+| `npm run build` | Typecheck + build de producción |
+| `npm test` | Pruebas con Vitest |
+| `npm run preview` | Sirve el build, útil para probar la PWA |
+| `npm run cap:sync` | Copia el build y plugins al proyecto Android |
+| `npm run cap:open` | Abre Android Studio |
+
+## Arquitectura
+
+```text
+src/
+  app/            # bootstrap, router, layouts y providers
+  components/     # UI shadcn, shell y navegación
+  features/       # editores y filas de tareas/compras
+  pages/          # pantallas: compras, tareas, ajustes, onboarding
+  api/            # tipos del contrato, cliente HTTP y errores
+  domain/         # entidades, dinero MXN, fechas, tags y selectores
+  db/             # Dexie, mapeadores, repositorios y outbox
+  sync/           # pull, push, conflictos, scheduler y estado
+  platform/       # almacenamiento, red, background task y persistencia
+  lib/            # utilidades (cn, ids, tema)
+```
+
+Los componentes no llaman a `fetch`. Las escrituras van primero a Dexie y a la
+tabla `outbox`; el motor de sync se encarga del servidor. Las lecturas salen de
+Dexie mediante live queries, así que la UI funciona sin red.
+
+## Sincronización
+
+- **Pull:** `GET /v1/todos?status=all` y `GET /v1/shopping?status=all` con
+  `If-None-Match`, paginación `next_offset` y snapshot completo.
+- **Push de tareas:** crear con ID de cliente, actualizar/borrar con
+  `If-Match: "<revision>"`.
+- **Push de compras:** crear, editar y borrar con `If-Match`; `purchased` se
+  envía con `PATCH` individual o con el lote de checkout.
+- **Conflictos:** en `412` se relee el recurso y se reintenta una vez; si vuelve
+  a fallar, gana el servidor y queda un registro en Ajustes → Conflictos.
+- **Reintentos:** backoff exponencial para red, `429` y `5xx`; `401/403`
+  pausan la cola y piden credenciales.
+- **Disparadores:** arranque, reanudación, evento de red, debounce tras una
+  mutación, intervalo de 60 s y WorkManager en Android.
+- **Sin red:** los cambios se ven al instante y quedan marcados con un punto;
+  se envían al recuperar conexión.
+
+El contrato se documenta en `openapi.yaml` 1.9.0 del backend. Puntos propios de
+la lista de compras:
+
+- Una sola lista global.
+- Precios en **MXN**; `price_minor` es el importe total de la línea en centavos.
+- `purchased`/`purchased_at`, no `checked`.
+- Tags como pasillos; el primero agrupa.
+- Bulk create (100) y bulk purchased (200) son idempotentes.
+
+## PWA
+
+```bash
+npm run build
+npm run preview
+```
+
+El build genera manifest, iconos, service worker y precache del shell. La API
+no se cachea: los datos viven en Dexie. La app pide almacenamiento persistente
+al arrancar y permite añadir desde el menú de compartir de Android
+(`share_target` con `?text=`).
+
+## Android
+
+Requisitos: JDK 21 y Android SDK. El proyecto está en `android/`.
+
+```bash
+npm run build
+npx cap sync android
+cd android
+./gradlew assembleDebug
+# APK: android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+La app usa `https://localhost` como origen del WebView. Si el backend define
+`CORS_ORIGINS`, incluye:
+
+```text
+https://localhost,capacitor://localhost
+```
+
+El APK de debug está listo para instalar con `adb install`. Para release hay
+que crear un keystore y configurar `signingConfigs`; no se incluye ninguno.
+
+La API key se guarda con almacenamiento seguro respaldado por Keystore en
+Android y en `localStorage` en web. `android:allowBackup` está desactivado para
+no copiar credenciales.
+
+## Despliegue web
+
+La opción recomendada es servir la app y la API bajo el mismo origen, para no
+necesitar CORS en la web:
+
+```caddyfile
+hnmd.miguehm.com {
+  handle /v1/* {
+    reverse_proxy localhost:8982
+  }
+  handle /health {
+    reverse_proxy localhost:8982
+  }
+  handle {
+    root * /srv/kh-webpage
+    try_files {path} /index.html
+    file_server
+  }
+}
+```
+
+Con ese despliegue usa `VITE_DEFAULT_BASE_URL=/v1`. Si la web vive en otro
+dominio, añade ese origen a `CORS_ORIGINS` del backend.
+
+## Verificación
+
+```bash
+npm test
+npm run build
+cd android && ./gradlew assembleDebug
+```
+
+También se probó el flujo real contra el backend 1.9.0: alta de compras,
+marcado de comprados, alta de tareas, modo offline, reconexión y sincronización.
+
+## Limitaciones conocidas
+
+- Una sola lista de compras y moneda MXN fija (así lo define el backend).
+- El pull es snapshot completo; no hay delta con tombstones. Con 1.000 ítems
+  es suficiente.
+- WorkManager es best-effort: Doze, ahorro de batería o force-stop pueden
+  retrasarlo. La sincronización al abrir la app sigue siendo la principal.
+- El share target web funciona con `?text=`; recibir shares nativos en Android
+  requeriría un plugin de intent adicional.
+- La API key en web queda en `localStorage`; usa HTTPS, una CSP estricta y no
+  instales scripts de terceros.

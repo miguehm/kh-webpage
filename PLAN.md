@@ -1,0 +1,103 @@
+# Plan de implementación — Kh
+
+Estado: cliente web/PWA y app Android base completados y verificados
+(2026-11-29). Backend de referencia: hnmd 1.9.0.
+
+## Alcance
+
+- Tareas (`/v1/todos`) y lista de compras (`/v1/shopping`).
+- Offline-first: Dexie + outbox, sin depender de red.
+- PWA instalable y app Android con Capacitor.
+- Fuera de alcance: lector de Hacker News, vistas Markdown para KindleHome,
+  multiusuario, múltiples listas y multimoneda.
+
+## Fases
+
+### F0 — Contrato y diseño
+
+- [x] Revisar backend 1.9.0 y congelar el contrato de tareas/compras.
+- [x] Norte visual “Libreta de mercado” y tokens en `DESIGN.md`.
+- [x] Stack: React + Vite + TypeScript + Tailwind v4 + shadcn/ui.
+
+### F1 — Scaffold
+
+- [x] Vite, TypeScript estricto, React Router, PWA plugin.
+- [x] Iconos, manifest y fuentes.
+- [x] Shell móvil con navegación inferior y tema claro/oscuro.
+
+### F2 — API y dominio
+
+- [x] Tipos de todo/shopping/status y errores.
+- [x] Cliente HTTP con Bearer, ETag, `If-None-Match`, `If-Match` y `X-Request-ID`.
+- [x] Dinero MXN, fechas/`tz`, tags, cantidades y selectores.
+
+### F3 — Base local
+
+- [x] Dexie con `todos`, `shopping`, `outbox`, `meta` y `conflicts`.
+- [x] Repositorios con escritura local + outbox en una transacción.
+- [x] Mapeo server/overlay y live queries.
+
+### F4 — Sincronización
+
+- [x] Pull con snapshot completo, ETag y paginación.
+- [x] Push con creación idempotente y `If-Match`.
+- [x] Coalescencia de updates, deletes y purchased.
+- [x] Reconciliación de `412`, `404`, `401/403`, backoff y conflictos.
+- [x] Disparadores: arranque, red, visibilidad, debounce, intervalo, WorkManager.
+- [x] Estado de sync visible.
+
+### F5 — Tareas
+
+- [x] Lista, filtros, búsqueda, tags y contadores.
+- [x] Crear/editar con hashtags, detalles y fecha límite.
+- [x] Marcar hecha, borrar y deshacer.
+- [x] Indicador de cambios pendientes.
+
+### F6 — Compras
+
+- [x] Alta rápida y editor completo.
+- [x] Cantidad, unidad, precio total en MXN y nota.
+- [x] Agrupación por tag primario (pasillo) y sección de comprados.
+- [x] Marcar comprado, marcar todo, vaciar comprados y deshacer.
+- [x] Totales, progreso y `unpriced_open`.
+
+### F7 — Ajustes y auth
+
+- [x] Onboarding con URL + API key.
+- [x] Validación contra `/v1/status`.
+- [x] Sincronización manual, diagnóstico, versión del backend.
+- [x] Exportar copia, borrar datos locales y centro de conflictos.
+- [x] Tema claro/oscuro.
+
+### F8 — PWA
+
+- [x] Manifest, iconos, shortcuts y share target.
+- [x] Service worker con precache y sin cachear `/v1`.
+- [x] Persistencia de almacenamiento.
+- [x] Recarga offline verificada con el build de producción.
+
+### F9 — Android
+
+- [x] Capacitor 8, `com.miguehm.kh`, proyecto Android.
+- [x] Almacenamiento seguro de la API key.
+- [x] Plugin de red y `@capacitor/app` para reanudar.
+- [x] WorkManager best-effort con `@capgo/capacitor-background-task`.
+- [x] Iconos, splash y `allowBackup=false`.
+- [x] APK debug compilado en `android/app/build/outputs/apk/debug/`.
+
+### F10 — Verificación
+
+- [x] `npm test` (13 tests).
+- [x] `npm run build`.
+- [x] Flujo real contra backend local 1.9.0: alta, compra, tarea, offline,
+      reconexión y sincronización.
+- [x] `./gradlew assembleDebug`.
+- [ ] Probar el APK en un dispositivo/emulador físico.
+- [ ] Configurar keystore y build de release para distribución.
+
+## Pendientes conocidos
+
+- Android share intent entrante (el share target web ya funciona).
+- Delta sync con tombstones si la lista crece mucho.
+- Tests E2E automatizados con Playwright.
+- Firma de release y publicación (Play Store o APK).
