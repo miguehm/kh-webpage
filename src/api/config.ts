@@ -1,4 +1,6 @@
-export const DEFAULT_BASE_URL = 'https://hnmd.miguehm.com/v1'
+export const DEFAULT_BASE_URL =
+  (import.meta.env.VITE_DEFAULT_BASE_URL as string | undefined) ||
+  'https://hnmd.miguehm.com/v1'
 
 export interface ApiConfig {
   baseUrl: string

@@ -14,6 +14,9 @@ import {
 } from '../api/client'
 import { ApiError, errorMessage } from '../api/errors'
 import { useAuthStore } from '../auth/authStore'
+import { isOnline, onNetworkChange } from '../platform/network'
+import { Capacitor } from '@capacitor/core'
+import { App } from '@capacitor/app'
 import { db, type OutboxOp } from '../db/db'
 import { getMeta, setMeta } from '../db/meta'
 import { deleteOp, pendingOps, updateOp } from '../db/outbox'
@@ -329,7 +332,7 @@ export async function syncNow(reason = 'manual'): Promise<void> {
     setSync({ state: 'auth', error: 'Falta la API key' })
     return
   }
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+  if (!(await isOnline())) {
     setSync({ state: 'offline', error: null })
     await refreshSyncCounts()
     return
@@ -374,20 +377,30 @@ export function startSync(): () => void {
     await syncNow('start')
   })()
 
-  const onOnline = () => {
-    void syncNow('online')
+  const stopNetwork = onNetworkChange((online) => {
+    if (online) void syncNow('network')
+  })
+  let stopResume: (() => void) | null = null
+  if (Capacitor.isNativePlatform()) {
+    void App.addListener('resume', () => {
+      void syncNow('resume')
+    }).then((handle) => {
+      stopResume = () => {
+        void handle.remove()
+      }
+    })
   }
   const onVisibility = () => {
     if (document.visibilityState === 'visible') void syncNow('visible')
   }
-  window.addEventListener('online', onOnline)
   document.addEventListener('visibilitychange', onVisibility)
   const interval = window.setInterval(() => {
     if (document.visibilityState === 'visible') void syncNow('interval')
   }, 60_000)
 
   cleanup = () => {
-    window.removeEventListener('online', onOnline)
+    stopNetwork()
+    stopResume?.()
     document.removeEventListener('visibilitychange', onVisibility)
     window.clearInterval(interval)
     cleanup = null

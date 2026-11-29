@@ -1,3 +1,6 @@
+import { Capacitor } from '@capacitor/core'
+import { SecureStorage } from '@aparajita/capacitor-secure-storage'
+
 export interface Credentials {
   baseUrl: string
   apiKey: string
@@ -5,13 +8,28 @@ export interface Credentials {
 
 const BASE_URL_KEY = 'kh.baseUrl'
 const API_KEY_KEY = 'kh.apiKey'
+const native = Capacitor.isNativePlatform()
+
+async function nativeGet(key: string): Promise<string> {
+  try {
+    const value = await SecureStorage.get(key)
+    return typeof value === 'string' ? value : ''
+  } catch {
+    return ''
+  }
+}
 
 /**
- * Web adapter. The API key lives in localStorage so the service worker and the
- * app share it; the Android build swaps this module for Capacitor secure
- * storage. Keep the key out of logs and never put it in a URL.
+ * Web: localStorage (the service worker and the app share it).
+ * Android: Keystore-backed secure storage through the Capacitor plugin.
  */
 export async function readCredentials(): Promise<Credentials> {
+  if (native) {
+    return {
+      baseUrl: await nativeGet(BASE_URL_KEY),
+      apiKey: await nativeGet(API_KEY_KEY),
+    }
+  }
   try {
     return {
       baseUrl: localStorage.getItem(BASE_URL_KEY) ?? '',
@@ -23,6 +41,13 @@ export async function readCredentials(): Promise<Credentials> {
 }
 
 export async function writeCredentials(credentials: Credentials): Promise<void> {
+  if (native) {
+    await Promise.all([
+      SecureStorage.set(BASE_URL_KEY, credentials.baseUrl),
+      SecureStorage.set(API_KEY_KEY, credentials.apiKey),
+    ])
+    return
+  }
   try {
     localStorage.setItem(BASE_URL_KEY, credentials.baseUrl)
     localStorage.setItem(API_KEY_KEY, credentials.apiKey)
@@ -32,6 +57,13 @@ export async function writeCredentials(credentials: Credentials): Promise<void> 
 }
 
 export async function clearCredentials(): Promise<void> {
+  if (native) {
+    await Promise.all([
+      SecureStorage.remove(BASE_URL_KEY),
+      SecureStorage.remove(API_KEY_KEY),
+    ])
+    return
+  }
   try {
     localStorage.removeItem(BASE_URL_KEY)
     localStorage.removeItem(API_KEY_KEY)

@@ -9,6 +9,7 @@ import { ShoppingPage } from './pages/ShoppingPage'
 import { TodosPage } from './pages/TodosPage'
 import { startSync } from './sync/engine'
 import { requestPersistence } from './platform/storage'
+import { setupBackgroundSync } from './platform/backgroundTask'
 
 function Splash() {
   return (
@@ -31,6 +32,7 @@ export function App() {
   useEffect(() => {
     void hydrate()
     void requestPersistence()
+    setupBackgroundSync()
   }, [hydrate])
 
   useEffect(() => {
