@@ -1,0 +1,60 @@
+export const DEFAULT_BASE_URL = 'https://hnmd.miguehm.com/v1'
+
+export interface ApiConfig {
+  baseUrl: string
+  apiKey: string
+  deviceId: string
+}
+
+function readDeviceId(): string {
+  if (typeof localStorage !== 'undefined') {
+    const existing = localStorage.getItem('kh.deviceId')
+    if (existing) return existing
+    const generated =
+      typeof crypto !== 'undefined' && 'randomUUID' in crypto
+        ? crypto.randomUUID()
+        : `dev-${Math.random().toString(36).slice(2, 12)}`
+    localStorage.setItem('kh.deviceId', generated)
+    return generated
+  }
+  return `dev-${Math.random().toString(36).slice(2, 12)}`
+}
+
+export function normalizeBaseUrl(input: string): string {
+  const trimmed = input.trim()
+  if (!trimmed) return DEFAULT_BASE_URL
+  try {
+    const url = new URL(trimmed)
+    url.hash = ''
+    url.search = ''
+    let path = url.pathname.replace(/\/+$/, '')
+    if (!path || path === '') path = '/v1'
+    if (!path.endsWith('/v1')) path = `${path}/v1`
+    url.pathname = path
+    return url.toString().replace(/\/$/, '')
+  } catch {
+    return trimmed.replace(/\/+$/, '')
+  }
+}
+
+let config: ApiConfig = {
+  baseUrl: DEFAULT_BASE_URL,
+  apiKey: '',
+  deviceId: readDeviceId(),
+}
+
+export function getApiConfig(): ApiConfig {
+  return config
+}
+
+export function setApiConfig(patch: Partial<ApiConfig>): ApiConfig {
+  config = {
+    ...config,
+    ...patch,
+    baseUrl:
+      patch.baseUrl !== undefined && patch.baseUrl !== config.baseUrl
+        ? normalizeBaseUrl(patch.baseUrl)
+        : config.baseUrl,
+  }
+  return config
+}

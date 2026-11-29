@@ -1,0 +1,247 @@
+import { addDaysISO, deviceTimeZone, isDueSoon, isOverdue, todayISO } from './dates'
+import type {
+  Counts,
+  ShoppingCounts,
+  ShoppingItem,
+  ShoppingTagCount,
+  ShoppingTotals,
+  Todo,
+} from './types'
+import { primaryTag } from './tags'
+
+export interface TodoViewFilter {
+  status: 'open' | 'done' | 'all' | 'due_soon' | 'overdue'
+  tag?: string | null
+  query?: string
+  dueDays?: number
+}
+
+export interface ShoppingViewFilter {
+  status: 'open' | 'purchased' | 'all' | 'due_soon' | 'overdue'
+  tag?: string | null
+  query?: string
+  dueDays?: number
+}
+
+function matchesQuery(text: string, query?: string): boolean {
+  if (!query?.trim()) return true
+  return text.toLowerCase().includes(query.trim().toLowerCase())
+}
+
+export function computeTodoCounts(
+  todos: Todo[],
+  options: { today?: string; dueDays?: number } = {},
+): Counts {
+  const today = options.today ?? todayISO()
+  const dueDays = options.dueDays ?? 3
+  const counts: Counts = {
+    open: 0,
+    done: 0,
+    total: todos.length,
+    due_soon: 0,
+    overdue: 0,
+  }
+  for (const todo of todos) {
+    if (todo.done) {
+      counts.done += 1
+      continue
+    }
+    counts.open += 1
+    if (isOverdue(todo.due_date, today)) counts.overdue += 1
+    else if (isDueSoon(todo.due_date, today, dueDays)) counts.due_soon += 1
+  }
+  return counts
+}
+
+export function filterTodos(todos: Todo[], filter: TodoViewFilter): Todo[] {
+  const today = todayISO()
+  const dueDays = filter.dueDays ?? 3
+  const query = filter.query
+  return todos.filter((todo) => {
+    if (filter.tag && !todo.tags.includes(filter.tag)) return false
+    if (!matchesQuery(`${todo.title} ${todo.details ?? ''}`, query)) return false
+    switch (filter.status) {
+      case 'done':
+        return todo.done
+      case 'all':
+        return true
+      case 'due_soon':
+        return !todo.done && isDueSoon(todo.due_date, today, dueDays)
+      case 'overdue':
+        return !todo.done && isOverdue(todo.due_date, today)
+      case 'open':
+      default:
+        return !todo.done
+    }
+  })
+}
+
+export function sortTodos(todos: Todo[]): Todo[] {
+  return [...todos].sort((a, b) => {
+    if (a.done !== b.done) return a.done ? 1 : -1
+    if (!a.done) {
+      const aDue = a.due_date ?? '9999-99-99'
+      const bDue = b.due_date ?? '9999-99-99'
+      if (aDue !== bDue) return aDue < bDue ? -1 : 1
+      return a.title.localeCompare(b.title, 'es')
+    }
+    const aDone = a.done_at ?? a.updated_at
+    const bDone = b.done_at ?? b.updated_at
+    return aDone > bDone ? -1 : 1
+  })
+}
+
+export function computeShoppingCounts(
+  items: ShoppingItem[],
+  options: { today?: string; dueDays?: number } = {},
+): ShoppingCounts {
+  const today = options.today ?? todayISO()
+  const dueDays = options.dueDays ?? 3
+  const counts: ShoppingCounts = {
+    open: 0,
+    purchased: 0,
+    total: items.length,
+    due_soon: 0,
+    overdue: 0,
+  }
+  for (const item of items) {
+    if (item.purchased) {
+      counts.purchased += 1
+      continue
+    }
+    counts.open += 1
+    if (isOverdue(item.due_date, today)) counts.overdue += 1
+    else if (isDueSoon(item.due_date, today, dueDays)) counts.due_soon += 1
+  }
+  return counts
+}
+
+export function computeShoppingTotals(items: ShoppingItem[]): ShoppingTotals {
+  const totals: ShoppingTotals = {
+    currency: 'MXN',
+    open_minor: 0,
+    purchased_minor: 0,
+    total_minor: 0,
+    unpriced_open: 0,
+  }
+  for (const item of items) {
+    if (item.purchased) {
+      if (item.price_minor != null) totals.purchased_minor += item.price_minor
+      continue
+    }
+    if (item.price_minor == null) {
+      totals.unpriced_open += 1
+      continue
+    }
+    totals.open_minor += item.price_minor
+  }
+  totals.total_minor = totals.open_minor + totals.purchased_minor
+  return totals
+}
+
+export function filterShopping(
+  items: ShoppingItem[],
+  filter: ShoppingViewFilter,
+): ShoppingItem[] {
+  const today = todayISO()
+  const dueDays = filter.dueDays ?? 3
+  const query = filter.query
+  return items.filter((item) => {
+    if (filter.tag && !item.tags.includes(filter.tag)) return false
+    if (!matchesQuery(`${item.title} ${item.details ?? ''}`, query)) return false
+    switch (filter.status) {
+      case 'purchased':
+        return item.purchased
+      case 'all':
+        return true
+      case 'due_soon':
+        return !item.purchased && isDueSoon(item.due_date, today, dueDays)
+      case 'overdue':
+        return !item.purchased && isOverdue(item.due_date, today)
+      case 'open':
+      default:
+        return !item.purchased
+    }
+  })
+}
+
+export function sortShopping(items: ShoppingItem[]): ShoppingItem[] {
+  return [...items].sort((a, b) => {
+    if (a.purchased !== b.purchased) return a.purchased ? 1 : -1
+    if (!a.purchased) {
+      const aTag = primaryTag(a.tags)
+      const bTag = primaryTag(b.tags)
+      if (aTag !== bTag) {
+        if (!aTag) return 1
+        if (!bTag) return -1
+        return aTag.localeCompare(bTag, 'es')
+      }
+      const aDue = a.due_date ?? '9999-99-99'
+      const bDue = b.due_date ?? '9999-99-99'
+      if (aDue !== bDue) return aDue < bDue ? -1 : 1
+      return a.title.localeCompare(b.title, 'es')
+    }
+    const aPaid = a.purchased_at ?? ''
+    const bPaid = b.purchased_at ?? ''
+    if (aPaid !== bPaid) return aPaid > bPaid ? -1 : 1
+    return a.title.localeCompare(b.title, 'es')
+  })
+}
+
+export function groupShoppingByTag(items: ShoppingItem[]): Array<{
+  tag: string
+  items: ShoppingItem[]
+}> {
+  const groups = new Map<string, ShoppingItem[]>()
+  for (const item of items) {
+    const tag = primaryTag(item.tags)
+    const group = groups.get(tag)
+    if (group) group.push(item)
+    else groups.set(tag, [item])
+  }
+  return [...groups.entries()]
+    .sort(([a], [b]) => {
+      if (!a) return 1
+      if (!b) return -1
+      return a.localeCompare(b, 'es')
+    })
+    .map(([tag, groupItems]) => ({ tag, items: groupItems }))
+}
+
+export function computeShoppingTagCounts(
+  items: ShoppingItem[],
+  options: { today?: string; dueDays?: number } = {},
+): ShoppingTagCount[] {
+  const today = options.today ?? todayISO()
+  const dueDays = options.dueDays ?? 3
+  const byTag = new Map<string, ShoppingTagCount>()
+  for (const item of items) {
+    for (const tag of item.tags) {
+      const entry = byTag.get(tag) ?? {
+        tag,
+        open: 0,
+        purchased: 0,
+        total: 0,
+        due_soon: 0,
+        overdue: 0,
+      }
+      if (item.purchased) entry.purchased += 1
+      else {
+        entry.open += 1
+        if (isOverdue(item.due_date, today)) entry.overdue += 1
+        else if (isDueSoon(item.due_date, today, dueDays)) entry.due_soon += 1
+      }
+      entry.total += 1
+      byTag.set(tag, entry)
+    }
+  }
+  return [...byTag.values()].sort((a, b) => a.tag.localeCompare(b.tag, 'es'))
+}
+
+export function dueDaysLabel(days: number): string {
+  return days === 1 ? '1 día' : `${days} días`
+}
+
+export function nextDueDate(days: number): string {
+  return addDaysISO(todayISO(deviceTimeZone()), days)
+}
