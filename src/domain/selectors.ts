@@ -53,7 +53,7 @@ export function computeTodoCounts(
   return counts
 }
 
-export function filterTodos(todos: Todo[], filter: TodoViewFilter): Todo[] {
+export function filterTodos<T extends Todo>(todos: T[], filter: TodoViewFilter): T[] {
   const today = todayISO()
   const dueDays = filter.dueDays ?? 3
   const query = filter.query
@@ -76,7 +76,7 @@ export function filterTodos(todos: Todo[], filter: TodoViewFilter): Todo[] {
   })
 }
 
-export function sortTodos(todos: Todo[]): Todo[] {
+export function sortTodos<T extends Todo>(todos: T[]): T[] {
   return [...todos].sort((a, b) => {
     if (a.done !== b.done) return a.done ? 1 : -1
     if (!a.done) {
@@ -139,10 +139,10 @@ export function computeShoppingTotals(items: ShoppingItem[]): ShoppingTotals {
   return totals
 }
 
-export function filterShopping(
-  items: ShoppingItem[],
+export function filterShopping<T extends ShoppingItem>(
+  items: T[],
   filter: ShoppingViewFilter,
-): ShoppingItem[] {
+): T[] {
   const today = todayISO()
   const dueDays = filter.dueDays ?? 3
   const query = filter.query
@@ -165,7 +165,7 @@ export function filterShopping(
   })
 }
 
-export function sortShopping(items: ShoppingItem[]): ShoppingItem[] {
+export function sortShopping<T extends ShoppingItem>(items: T[]): T[] {
   return [...items].sort((a, b) => {
     if (a.purchased !== b.purchased) return a.purchased ? 1 : -1
     if (!a.purchased) {
@@ -188,11 +188,11 @@ export function sortShopping(items: ShoppingItem[]): ShoppingItem[] {
   })
 }
 
-export function groupShoppingByTag(items: ShoppingItem[]): Array<{
+export function groupShoppingByTag<T extends ShoppingItem>(items: T[]): Array<{
   tag: string
-  items: ShoppingItem[]
+  items: T[]
 }> {
-  const groups = new Map<string, ShoppingItem[]>()
+  const groups = new Map<string, T[]>()
   for (const item of items) {
     const tag = primaryTag(item.tags)
     const group = groups.get(tag)

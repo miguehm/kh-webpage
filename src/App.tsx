@@ -1,11 +1,52 @@
+import { useEffect } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { Toaster } from 'sonner'
+import { useAuthStore } from './auth/authStore'
 import { AppShell } from './components/layout/AppShell'
+import { OnboardingPage } from './pages/OnboardingPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { ShoppingPage } from './pages/ShoppingPage'
 import { TodosPage } from './pages/TodosPage'
+import { startSync } from './sync/engine'
+
+function Splash() {
+  return (
+    <main className="grid min-h-dvh place-items-center bg-background">
+      <div className="flex flex-col items-center gap-3">
+        <img src="/icons/icon.svg" alt="" className="h-14 w-14 rounded-2xl shadow-sm" />
+        <p className="font-display text-4xl leading-none">Kh</p>
+      </div>
+    </main>
+  )
+}
 
 export function App() {
+  const hydrated = useAuthStore((state) => state.hydrated)
+  const apiKey = useAuthStore((state) => state.apiKey)
+  const status = useAuthStore((state) => state.status)
+  const backend = useAuthStore((state) => state.backend)
+  const hydrate = useAuthStore((state) => state.hydrate)
+
+  useEffect(() => {
+    void hydrate()
+  }, [hydrate])
+
+  useEffect(() => {
+    if (!apiKey) return
+    return startSync()
+  }, [apiKey])
+
+  if (!hydrated) return <Splash />
+
+  if (!apiKey || (status === 'error' && !backend)) {
+    return (
+      <>
+        <OnboardingPage />
+        <Toaster position="top-center" />
+      </>
+    )
+  }
+
   return (
     <>
       <Routes>
