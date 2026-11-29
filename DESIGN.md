@@ -79,6 +79,16 @@ el gesto principal es añadir o marcar en un toque.
 - Los formularios usan `input` con `id` y `Label`.
 - Precios y cantidades con `font-variant-numeric: tabular-nums`.
 
+## Interacciones añadidas
+
+- Dropdown de tema en la cabecera: icono compacto, menú de 3 opciones con check.
+- Sheet de detalle: lectura sin formulario, acciones separadas y nota completa.
+- Barra sticky de búsqueda/filtros: fondo papel translúcido, borde inferior sutil,
+  sin sombra fuerte; se mantiene por debajo de la bottom nav.
+- Filtro `Sin etiqueta` como chip con icono de tag, discreto frente a los tags.
+- Sync silencioso: pill compacta solo si hay pendientes/offline; errores con
+  banner y reintento.
+
 ## Lo que se evita
 
 - El tema slate/zinc por defecto de shadcn.

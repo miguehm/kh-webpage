@@ -85,15 +85,25 @@ Estado: cliente web/PWA y app Android base completados y verificados
 - [x] Iconos, splash y `allowBackup=false`.
 - [x] APK debug compilado en `android/app/build/outputs/apk/debug/`.
 
+### F11 — Interacción y filtros
+
+- [x] Dropdown de tema claro/oscuro/sistema en la cabecera.
+- [x] Sheets de detalle de solo lectura con editar/marcar/borrar.
+- [x] Filtro `Sin etiqueta` y persistencia de `status` + `tag`.
+- [x] Buscador y filtros sticky al hacer scroll.
+- [x] Sync automático silencioso y aviso Android opcional silencioso.
+- [x] El quick add de Compras transfiere su texto al editor de detalles.
+
 ### F10 — Verificación
 
-- [x] `npm test` (13 tests).
+- [x] `npm test` (13 tests; incluye untagged).
 - [x] `npm run build`.
 - [x] Flujo real contra backend local 1.9.0: alta, compra, tarea, offline,
       reconexión y sincronización.
 - [x] `./gradlew assembleDebug`.
 - [ ] Probar el APK en un dispositivo/emulador físico.
 - [ ] Configurar keystore y build de release para distribución.
+- [ ] Probar los avisos silenciosos de Android en dispositivo.
 
 ## Pendientes conocidos
 

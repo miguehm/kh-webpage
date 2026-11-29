@@ -70,6 +70,20 @@ Los componentes no llaman a `fetch`. Las escrituras van primero a Dexie y a la
 tabla `outbox`; el motor de sync se encarga del servidor. Las lecturas salen de
 Dexie mediante live queries, así que la UI funciona sin red.
 
+## Experiencia
+
+- **Tema:** dropdown en la cabecera con `Sistema`, `Claro` y `Oscuro`; el modo
+  sistema reacciona a `prefers-color-scheme`.
+- **Detalle:** tocar una tarea o compra abre una vista de solo lectura con notas
+  completas, fechas, revisión y estado de sync. `Editar` abre el formulario.
+- **Filtros:** se recuerdan `status` y `tag` por módulo (no la búsqueda). Incluye
+  `Sin etiqueta` en tareas y compras.
+- **Barra fija:** buscador, estados y tags quedan sticky al hacer scroll.
+- **Alta rápida:** el botón de detalles de Compras abre el formulario con el
+  texto que ya estaba escrito en el input rápido.
+- **Sync silencioso:** la sincronización automática no lanza toasts; solo se
+  muestra un indicador compacto si hay pendientes, offline o error.
+
 ## Sincronización
 
 - **Pull:** `GET /v1/todos?status=all` y `GET /v1/shopping?status=all` con
@@ -86,6 +100,8 @@ Dexie mediante live queries, así que la UI funciona sin red.
   mutación, intervalo de 60 s y WorkManager en Android.
 - **Sin red:** los cambios se ven al instante y quedan marcados con un punto;
   se envían al recuperar conexión.
+- **Avisos:** en Android se puede activar una notificación silenciosa de baja
+  importancia para syncs en segundo plano; está desactivada por defecto.
 
 El contrato se documenta en `openapi.yaml` 1.9.0 del backend. Puntos propios de
 la lista de compras:
@@ -132,7 +148,8 @@ que crear un keystore y configurar `signingConfigs`; no se incluye ninguno.
 
 La API key se guarda con almacenamiento seguro respaldado por Keystore en
 Android y en `localStorage` en web. `android:allowBackup` está desactivado para
-no copiar credenciales.
+no copiar credenciales. El plugin de notificaciones locales pide
+`POST_NOTIFICATIONS` solo cuando se activan los avisos de sync.
 
 ## Despliegue web
 
@@ -178,5 +195,6 @@ marcado de comprados, alta de tareas, modo offline, reconexión y sincronizació
   retrasarlo. La sincronización al abrir la app sigue siendo la principal.
 - El share target web funciona con `?text=`; recibir shares nativos en Android
   requeriría un plugin de intent adicional.
+- La búsqueda no se persiste; solo `status` y `tag`.
 - La API key en web queda en `localStorage`; usa HTTPS, una CSP estricta y no
   instales scripts de terceros.
