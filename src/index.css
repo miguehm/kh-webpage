@@ -1,0 +1,141 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:is(.dark *));
+
+@font-face {
+  font-family: "Instrument Serif";
+  src: url("/fonts/InstrumentSerif-Regular.ttf") format("truetype");
+  font-display: swap;
+  font-style: normal;
+  font-weight: 400;
+}
+
+@theme {
+  --color-background: #f6f1e7;
+  --color-foreground: #211d18;
+  --color-card: #fffaf1;
+  --color-card-foreground: #211d18;
+  --color-popover: #fffaf1;
+  --color-popover-foreground: #211d18;
+  --color-primary: #b94e35;
+  --color-primary-foreground: #fff8ef;
+  --color-secondary: #ece5d8;
+  --color-secondary-foreground: #3e372f;
+  --color-muted: #ece5d8;
+  --color-muted-foreground: #766d61;
+  --color-accent: #4f6b4a;
+  --color-accent-foreground: #f7f4e9;
+  --color-destructive: #a32929;
+  --color-destructive-foreground: #fff8ef;
+  --color-border: #dcd2c2;
+  --color-input: #dcd2c2;
+  --color-ring: #b94e35;
+
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+    sans-serif;
+  --font-display: "Instrument Serif", Georgia, "Times New Roman", serif;
+
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+
+  --shadow-soft: 0 1px 2px rgb(33 29 24 / 0.06), 0 8px 24px rgb(33 29 24 / 0.05);
+}
+
+:root {
+  color-scheme: light;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-top: env(safe-area-inset-top, 0px);
+}
+
+.dark {
+  color-scheme: dark;
+  --color-background: #191714;
+  --color-foreground: #f2eadf;
+  --color-card: #23201b;
+  --color-card-foreground: #f2eadf;
+  --color-popover: #23201b;
+  --color-popover-foreground: #f2eadf;
+  --color-primary: #d76a4f;
+  --color-primary-foreground: #1b1713;
+  --color-secondary: #2d2923;
+  --color-secondary-foreground: #e9e0d3;
+  --color-muted: #2d2923;
+  --color-muted-foreground: #b7ada0;
+  --color-accent: #8fae86;
+  --color-accent-foreground: #17150f;
+  --color-destructive: #e06b6b;
+  --color-destructive-foreground: #1b1713;
+  --color-border: #3b352d;
+  --color-input: #3b352d;
+  --color-ring: #d76a4f;
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+
+  html {
+    -webkit-tap-highlight-color: transparent;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    font-synthesis: none;
+    overscroll-behavior-y: none;
+  }
+
+  button,
+  input,
+  textarea,
+  select {
+    font: inherit;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  input,
+  textarea,
+  select {
+    color: inherit;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--color-primary) 25%, transparent);
+  }
+}
+
+@layer utilities {
+  .font-display {
+    font-family: var(--font-display);
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .pb-safe {
+    padding-bottom: max(0.75rem, var(--safe-bottom));
+  }
+
+  .pt-safe {
+    padding-top: max(0.75rem, var(--safe-top));
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+}
