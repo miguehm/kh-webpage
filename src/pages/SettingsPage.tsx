@@ -9,6 +9,7 @@ import {
   Database,
   Download,
   KeyRound,
+  Monitor,
   Moon,
   RefreshCw,
   Sun,
@@ -229,7 +230,7 @@ export function SettingsPage() {
 
       <section className="mb-4 overflow-hidden rounded-xl border border-border bg-card shadow-sm">
         <SettingsRow
-          icon={themeMode === 'dark' ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
+          icon={themeMode === 'system' ? <Monitor className="h-4 w-4" /> : themeMode === 'dark' ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
           title="Tema"
           description="Claro, oscuro o sistema"
           value={themeMode === 'system' ? 'Sistema' : themeMode === 'dark' ? 'Oscuro' : 'Claro'}
