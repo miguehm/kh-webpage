@@ -36,7 +36,7 @@ import { formatDateTime, formatRelative } from '../domain/dates'
 import { syncNow } from '../sync/engine'
 import { useSyncStore } from '../sync/status'
 import { useConflictCount, usePendingCount } from '../sync/useSync'
-import { applyTheme, initTheme, type Theme } from '../lib/theme'
+import { useThemeStore } from '../lib/theme'
 
 function SettingsRow({
   icon,
@@ -76,7 +76,8 @@ export function SettingsPage() {
   const lastSync = useSyncStore((store) => store.lastSync)
   const pending = usePendingCount()
   const conflicts = useConflictCount()
-  const [theme, setTheme] = useState<Theme>(() => initTheme())
+  const themeMode = useThemeStore((state) => state.mode)
+  const cycleTheme = useThemeStore((state) => state.cycleMode)
   const [credentialsOpen, setCredentialsOpen] = useState(false)
   const [conflictsOpen, setConflictsOpen] = useState(false)
   const [baseUrl, setBaseUrl] = useState(auth.baseUrl)
@@ -99,12 +100,6 @@ export function SettingsPage() {
     if (!auth.apiKey) return 'sin configurar'
     return `${auth.apiKey.slice(0, 3)}••••${auth.apiKey.slice(-3)}`
   }, [auth.apiKey])
-
-  const toggleTheme = () => {
-    const next = theme === 'dark' ? 'light' : 'dark'
-    setTheme(next)
-    applyTheme(next)
-  }
 
   const saveCredentials = async (event: React.FormEvent) => {
     event.preventDefault()
@@ -210,11 +205,11 @@ export function SettingsPage() {
 
       <section className="mb-4 overflow-hidden rounded-xl border border-border bg-card shadow-sm">
         <SettingsRow
-          icon={theme === 'dark' ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
+          icon={themeMode === 'dark' ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
           title="Tema"
-          description="Claro u oscuro"
-          value={theme === 'dark' ? 'Oscuro' : 'Claro'}
-          onClick={toggleTheme}
+          description="Claro, oscuro o sistema"
+          value={themeMode === 'system' ? 'Sistema' : themeMode === 'dark' ? 'Oscuro' : 'Claro'}
+          onClick={cycleTheme}
         />
         <Separator />
         <SettingsRow

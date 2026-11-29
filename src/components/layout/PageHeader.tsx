@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Logo } from '../brand/Logo'
+import { ThemeMenu } from './ThemeMenu'
 
 export function PageHeader({
   eyebrow,
@@ -25,7 +26,10 @@ export function PageHeader({
           {title}
         </h1>
       </div>
-      {actions && <div className="flex shrink-0 items-center gap-2 pt-1">{actions}</div>}
+      <div className="flex shrink-0 items-center gap-1.5 pt-1">
+        {actions}
+        <ThemeMenu />
+      </div>
     </header>
   )
 }
