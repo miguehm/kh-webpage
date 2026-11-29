@@ -9,18 +9,27 @@ import type {
 } from './types'
 import { primaryTag } from './tags'
 
+export const UNTAGGED_TAG = '__untagged'
+export type TagFilter = string | null | typeof UNTAGGED_TAG
+
 export interface TodoViewFilter {
   status: 'open' | 'done' | 'all' | 'due_soon' | 'overdue'
-  tag?: string | null
+  tag?: TagFilter
   query?: string
   dueDays?: number
 }
 
 export interface ShoppingViewFilter {
   status: 'open' | 'purchased' | 'all' | 'due_soon' | 'overdue'
-  tag?: string | null
+  tag?: TagFilter
   query?: string
   dueDays?: number
+}
+
+export function matchesTagFilter(tags: string[], tag: TagFilter | undefined): boolean {
+  if (!tag) return true
+  if (tag === UNTAGGED_TAG) return tags.length === 0
+  return tags.includes(tag)
 }
 
 function matchesQuery(text: string, query?: string): boolean {
@@ -58,7 +67,7 @@ export function filterTodos<T extends Todo>(todos: T[], filter: TodoViewFilter):
   const dueDays = filter.dueDays ?? 3
   const query = filter.query
   return todos.filter((todo) => {
-    if (filter.tag && !todo.tags.includes(filter.tag)) return false
+    if (!matchesTagFilter(todo.tags, filter.tag)) return false
     if (!matchesQuery(`${todo.title} ${todo.details ?? ''}`, query)) return false
     switch (filter.status) {
       case 'done':
@@ -147,7 +156,7 @@ export function filterShopping<T extends ShoppingItem>(
   const dueDays = filter.dueDays ?? 3
   const query = filter.query
   return items.filter((item) => {
-    if (filter.tag && !item.tags.includes(filter.tag)) return false
+    if (!matchesTagFilter(item.tags, filter.tag)) return false
     if (!matchesQuery(`${item.title} ${item.details ?? ''}`, query)) return false
     switch (filter.status) {
       case 'purchased':

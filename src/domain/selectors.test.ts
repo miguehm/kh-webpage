@@ -6,6 +6,7 @@ import {
   filterShopping,
   filterTodos,
   groupShoppingByTag,
+  UNTAGGED_TAG,
 } from './selectors'
 import type { ShoppingItem, Todo } from './types'
 
@@ -66,6 +67,8 @@ describe('selectors', () => {
       unpriced_open: 1,
     })
     expect(filterShopping(items, { status: 'purchased' }).map((item) => item.id)).toEqual(['c'])
+    expect(filterShopping(items, { status: 'all', tag: UNTAGGED_TAG }).map((item) => item.id)).toEqual(['d'])
+    expect(filterTodos([todo('x'), todo('y', { tags: ['casa'] })], { status: 'all', tag: UNTAGGED_TAG }).map((t) => t.id)).toEqual(['x'])
     expect(groupShoppingByTag(items).map((group) => group.tag)).toEqual([
       'frescos',
       'lacteos',

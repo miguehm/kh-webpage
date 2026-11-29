@@ -39,10 +39,14 @@ export function ShoppingEditorSheet({
   open,
   onOpenChange,
   item,
+  initialText,
+  onSaved,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   item?: ShoppingView | null
+  initialText?: string
+  onSaved?: () => void
 }) {
   const [text, setText] = useState('')
   const [tags, setTags] = useState('')
@@ -56,7 +60,7 @@ export function ShoppingEditorSheet({
 
   useEffect(() => {
     if (!open) return
-    setText(item?.title ?? '')
+    setText(item ? item.title : (initialText ?? ''))
     setTags(item?.tags.join(', ') ?? '')
     setDetails(item?.details ?? '')
     setDueDate(item?.due_date ?? '')
@@ -64,7 +68,7 @@ export function ShoppingEditorSheet({
     setUnit(item?.unit ?? '')
     setPrice(item?.price_minor != null ? minorToInput(item.price_minor) : '')
     setPurchased(item?.purchased ?? false)
-  }, [open, item])
+  }, [open, item, initialText])
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault()
@@ -97,6 +101,7 @@ export function ShoppingEditorSheet({
         toast.success('Ítem actualizado')
       } else {
         await createShoppingLocal(input)
+        onSaved?.()
         toast.success('Añadido a la lista')
       }
       onOpenChange(false)

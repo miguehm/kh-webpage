@@ -1,23 +1,25 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ListTodo, Plus, Search } from 'lucide-react'
+import { ListTodo, Plus } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
+import { FilterToolbar } from '../components/layout/FilterToolbar'
 import { PageHeader } from '../components/layout/PageHeader'
 import { SyncStatus } from '../components/layout/SyncStatus'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { EmptyState } from '../components/ui/empty-state'
-import { Input } from '../components/ui/input'
 import { Skeleton } from '../components/ui/skeleton'
+import { TodoDetailSheet } from '../features/todos/TodoDetailSheet'
 import { TodoEditorSheet } from '../features/todos/TodoEditorSheet'
 import { TodoRow } from '../features/todos/TodoRow'
 import { useLocalTodos, type TodoView } from '../db/hooks'
-import { toggleTodoDoneLocal } from '../db/todos'
+import { createTodoLocal, deleteTodoLocal, toggleTodoDoneLocal } from '../db/todos'
 import { computeTodoCounts, filterTodos, sortTodos } from '../domain/selectors'
+import { usePersistedFilters } from '../lib/usePersistedFilters'
 
 type TodoStatus = 'open' | 'done' | 'due_soon' | 'overdue'
 
-const filters: Array<{ id: TodoStatus; label: string }> = [
+const filtersList: Array<{ id: TodoStatus; label: string }> = [
   { id: 'open', label: 'Abiertas' },
   { id: 'done', label: 'Hechas' },
   { id: 'due_soon', label: 'Por vencer' },
@@ -26,13 +28,24 @@ const filters: Array<{ id: TodoStatus; label: string }> = [
 
 export function TodosPage() {
   const todos = useLocalTodos()
-  const [status, setStatus] = useState<TodoStatus>('open')
+  const [filters, setFilters] = usePersistedFilters<TodoStatus>(
+    'kh.filters.todos.v1',
+    ['open', 'done', 'due_soon', 'overdue'],
+    'open',
+  )
+  const { status, tag } = filters
   const [query, setQuery] = useState('')
-  const [tag, setTag] = useState<string | null>(null)
   const [editorOpen, setEditorOpen] = useState(false)
   const [editing, setEditing] = useState<TodoView | null>(null)
+  const [detailOpen, setDetailOpen] = useState(false)
+  const [detailId, setDetailId] = useState<string | null>(null)
   const [searchParams] = useSearchParams()
   const newParam = searchParams.get('new')
+
+  const selected = useMemo(
+    () => todos?.find((todo) => todo.id === detailId) ?? null,
+    [todos, detailId],
+  )
 
   useEffect(() => {
     if (newParam === '1') {
@@ -40,6 +53,10 @@ export function TodosPage() {
       setEditorOpen(true)
     }
   }, [newParam])
+
+  useEffect(() => {
+    if (detailOpen && detailId && todos && !selected) setDetailOpen(false)
+  }, [detailOpen, detailId, todos, selected])
 
   const counts = useMemo(() => computeTodoCounts(todos ?? []), [todos])
   const visible = useMemo(
@@ -58,6 +75,10 @@ export function TodosPage() {
     for (const todo of todos ?? []) for (const item of todo.tags) seen.add(item)
     return [...seen].sort((a, b) => a.localeCompare(b, 'es'))
   }, [todos])
+  const hasUntagged = useMemo(
+    () => (todos ?? []).some((todo) => todo.tags.length === 0),
+    [todos],
+  )
 
   const openNew = () => {
     setEditing(null)
@@ -67,6 +88,28 @@ export function TodosPage() {
   const toggle = (todo: TodoView) => {
     void toggleTodoDoneLocal(todo.id).catch((error: unknown) => {
       toast.error(error instanceof Error ? error.message : 'No se pudo actualizar')
+    })
+  }
+
+  const removeTodo = (todo: TodoView) => {
+    const snapshot = todo
+    void deleteTodoLocal(todo.id).then(() => {
+      setDetailOpen(false)
+      toast('Tarea borrada', {
+        action: {
+          label: 'Deshacer',
+          onClick: () => {
+            void createTodoLocal({
+              id: snapshot.id,
+              text: snapshot.title,
+              tags: snapshot.tags,
+              details: snapshot.details,
+              due_date: snapshot.due_date,
+              done: snapshot.done,
+            })
+          },
+        },
+      })
     })
   }
 
@@ -84,67 +127,28 @@ export function TodosPage() {
       />
       <SyncStatus />
 
-      <div className="mb-4 flex items-center gap-2">
-        <div className="relative min-w-0 flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Buscar tareas"
-            className="h-10 pl-9"
-          />
-        </div>
-        <Badge variant={counts.overdue > 0 ? 'destructive' : 'outline'}>
-          {counts.overdue > 0 ? `${counts.overdue} vencidas` : `${counts.done} hechas`}
-        </Badge>
-      </div>
-
-      <div className="no-scrollbar -mx-4 mb-3 flex gap-2 overflow-x-auto px-4">
-        {filters.map((filter) => (
-          <button
-            key={filter.id}
-            type="button"
-            onClick={() => setStatus(filter.id)}
-            className={
-              status === filter.id
-                ? 'shrink-0 rounded-full bg-foreground px-3.5 py-1.5 text-xs font-semibold text-background'
-                : 'shrink-0 rounded-full border border-border bg-card px-3.5 py-1.5 text-xs font-semibold text-muted-foreground'
-            }
-          >
-            {filter.label}
-          </button>
-        ))}
-      </div>
-
-      {tags.length > 0 && (
-        <div className="no-scrollbar -mx-4 mb-4 flex gap-1.5 overflow-x-auto px-4">
-          <button
-            type="button"
-            onClick={() => setTag(null)}
-            className={
-              tag === null
-                ? 'shrink-0 rounded-full bg-accent/15 px-2.5 py-1 text-[11px] font-semibold text-accent'
-                : 'shrink-0 rounded-full border border-border px-2.5 py-1 text-[11px] font-medium text-muted-foreground'
-            }
-          >
-            Todas
-          </button>
-          {tags.map((item) => (
-            <button
-              key={item}
-              type="button"
-              onClick={() => setTag(tag === item ? null : item)}
-              className={
-                tag === item
-                  ? 'shrink-0 rounded-full bg-accent/15 px-2.5 py-1 text-[11px] font-semibold text-accent'
-                  : 'shrink-0 rounded-full border border-border px-2.5 py-1 text-[11px] font-medium text-muted-foreground'
-              }
-            >
-              #{item}
-            </button>
-          ))}
-        </div>
-      )}
+      <FilterToolbar<TodoStatus>
+        search={query}
+        onSearch={setQuery}
+        searchPlaceholder="Buscar tareas"
+        statuses={filtersList}
+        status={status}
+        onStatus={(next) => setFilters((current) => ({ ...current, status: next }))}
+        tags={tags}
+        tag={tag}
+        onTag={(next) => setFilters((current) => ({ ...current, tag: next }))}
+        hasUntagged={hasUntagged}
+        active={status !== 'open' || tag !== null || query !== ''}
+        onReset={() => {
+          setFilters({ status: 'open', tag: null })
+          setQuery('')
+        }}
+        trailing={
+          <Badge variant={counts.overdue > 0 ? 'destructive' : 'outline'}>
+            {counts.overdue > 0 ? `${counts.overdue} vencidas` : `${counts.done} hechas`}
+          </Badge>
+        }
+      />
 
       {todos === undefined ? (
         <div className="space-y-3">
@@ -188,13 +192,27 @@ export function TodosPage() {
               todo={todo}
               onToggle={() => toggle(todo)}
               onOpen={() => {
-                setEditing(todo)
-                setEditorOpen(true)
+                setDetailId(todo.id)
+                setDetailOpen(true)
               }}
             />
           ))}
         </section>
       )}
+
+      <TodoDetailSheet
+        open={detailOpen}
+        onOpenChange={setDetailOpen}
+        todo={selected}
+        onEdit={() => {
+          if (!selected) return
+          setDetailOpen(false)
+          setEditing(selected)
+          setEditorOpen(true)
+        }}
+        onToggle={() => selected && toggle(selected)}
+        onDelete={() => selected && removeTodo(selected)}
+      />
 
       <TodoEditorSheet
         open={editorOpen}

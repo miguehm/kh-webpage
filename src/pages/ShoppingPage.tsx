@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { CheckCheck, Plus, ShoppingBasket, SlidersHorizontal, Trash2 } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
+import { FilterToolbar } from '../components/layout/FilterToolbar'
 import { PageHeader } from '../components/layout/PageHeader'
 import { SyncStatus } from '../components/layout/SyncStatus'
 import { Badge } from '../components/ui/badge'
@@ -10,12 +11,14 @@ import { EmptyState } from '../components/ui/empty-state'
 import { Input } from '../components/ui/input'
 import { Progress } from '../components/ui/progress'
 import { Skeleton } from '../components/ui/skeleton'
+import { ShoppingDetailSheet } from '../features/shopping/ShoppingDetailSheet'
 import { ShoppingEditorSheet } from '../features/shopping/ShoppingEditorSheet'
 import { ShoppingRow } from '../features/shopping/ShoppingRow'
 import { useLocalShopping, type ShoppingView } from '../db/hooks'
 import {
   clearPurchasedLocal,
   createShoppingLocal,
+  deleteShoppingLocal,
   markShoppingPurchasedLocal,
   toggleShoppingPurchasedLocal,
 } from '../db/shopping'
@@ -27,10 +30,11 @@ import {
   sortShopping,
 } from '../domain/selectors'
 import { formatMXN } from '../domain/money'
+import { usePersistedFilters } from '../lib/usePersistedFilters'
 
 type ShoppingStatus = 'open' | 'purchased' | 'all' | 'due_soon' | 'overdue'
 
-const filters: Array<{ id: ShoppingStatus; label: string }> = [
+const filtersList: Array<{ id: ShoppingStatus; label: string }> = [
   { id: 'open', label: 'Pendientes' },
   { id: 'purchased', label: 'Comprados' },
   { id: 'all', label: 'Todos' },
@@ -40,26 +44,43 @@ const filters: Array<{ id: ShoppingStatus; label: string }> = [
 
 export function ShoppingPage() {
   const items = useLocalShopping()
-  const [status, setStatus] = useState<ShoppingStatus>('open')
+  const [filters, setFilters] = usePersistedFilters<ShoppingStatus>(
+    'kh.filters.shopping.v1',
+    ['open', 'purchased', 'all', 'due_soon', 'overdue'],
+    'open',
+  )
+  const { status, tag } = filters
   const [query, setQuery] = useState('')
-  const [tag, setTag] = useState<string | null>(null)
   const [quickText, setQuickText] = useState('')
   const [editorOpen, setEditorOpen] = useState(false)
   const [editing, setEditing] = useState<ShoppingView | null>(null)
+  const [editorSeed, setEditorSeed] = useState('')
+  const [detailOpen, setDetailOpen] = useState(false)
+  const [detailId, setDetailId] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
   const [searchParams] = useSearchParams()
   const sharedText = searchParams.get('text')
   const newParam = searchParams.get('new')
 
+  const selected = useMemo(
+    () => items?.find((item) => item.id === detailId) ?? null,
+    [items, detailId],
+  )
+
   useEffect(() => {
     if (newParam === '1') {
       setEditing(null)
+      setEditorSeed('')
       setEditorOpen(true)
     }
     if (sharedText) {
       setQuickText(sharedText.slice(0, 300))
     }
   }, [newParam, sharedText])
+
+  useEffect(() => {
+    if (detailOpen && detailId && items && !selected) setDetailOpen(false)
+  }, [detailOpen, detailId, items, selected])
 
   const counts = useMemo(() => computeShoppingCounts(items ?? []), [items])
   const totals = useMemo(() => computeShoppingTotals(items ?? []), [items])
@@ -84,11 +105,16 @@ export function ShoppingPage() {
     for (const item of items ?? []) for (const value of item.tags) seen.add(value)
     return [...seen].sort((a, b) => a.localeCompare(b, 'es'))
   }, [items])
+  const hasUntagged = useMemo(
+    () => (items ?? []).some((item) => item.tags.length === 0),
+    [items],
+  )
 
   const progress = counts.total > 0 ? (counts.purchased / counts.total) * 100 : 0
 
-  const openNew = () => {
+  const openNew = (seed = '') => {
     setEditing(null)
+    setEditorSeed(seed)
     setEditorOpen(true)
   }
 
@@ -111,6 +137,31 @@ export function ShoppingPage() {
   const toggle = (item: ShoppingView) => {
     void toggleShoppingPurchasedLocal(item.id).catch((error: unknown) => {
       toast.error(error instanceof Error ? error.message : 'No se pudo actualizar')
+    })
+  }
+
+  const removeItem = (item: ShoppingView) => {
+    const snapshot = item
+    void deleteShoppingLocal(item.id).then(() => {
+      setDetailOpen(false)
+      toast('Ítem borrado', {
+        action: {
+          label: 'Deshacer',
+          onClick: () => {
+            void createShoppingLocal({
+              id: snapshot.id,
+              text: snapshot.title,
+              tags: snapshot.tags,
+              details: snapshot.details,
+              due_date: snapshot.due_date,
+              quantity: snapshot.quantity,
+              unit: snapshot.unit,
+              price_minor: snapshot.price_minor,
+              purchased: snapshot.purchased,
+            })
+          },
+        },
+      })
     })
   }
 
@@ -148,7 +199,7 @@ export function ShoppingPage() {
                 <CheckCheck className="h-4 w-4" />
               </Button>
             )}
-            <Button size="sm" variant="outline" onClick={openNew}>
+            <Button size="sm" variant="outline" onClick={() => openNew()}>
               <Plus className="h-4 w-4" />
               Añadir
             </Button>
@@ -197,59 +248,30 @@ export function ShoppingPage() {
           type="button"
           size="icon"
           variant="outline"
-          onClick={openNew}
+          onClick={() => openNew(quickText)}
           aria-label="Añadir con detalles"
         >
           <SlidersHorizontal className="h-4 w-4" />
         </Button>
       </form>
 
-      <div className="no-scrollbar -mx-4 mb-3 flex gap-2 overflow-x-auto px-4">
-        {filters.map((filter) => (
-          <button
-            key={filter.id}
-            type="button"
-            onClick={() => setStatus(filter.id)}
-            className={
-              status === filter.id
-                ? 'shrink-0 rounded-full bg-foreground px-3.5 py-1.5 text-xs font-semibold text-background'
-                : 'shrink-0 rounded-full border border-border bg-card px-3.5 py-1.5 text-xs font-semibold text-muted-foreground'
-            }
-          >
-            {filter.label}
-          </button>
-        ))}
-      </div>
-
-      {allTags.length > 0 && (
-        <div className="no-scrollbar -mx-4 mb-4 flex gap-1.5 overflow-x-auto px-4">
-          <button
-            type="button"
-            onClick={() => setTag(null)}
-            className={
-              tag === null
-                ? 'shrink-0 rounded-full bg-accent/15 px-2.5 py-1 text-[11px] font-semibold text-accent'
-                : 'shrink-0 rounded-full border border-border px-2.5 py-1 text-[11px] font-medium text-muted-foreground'
-            }
-          >
-            Todos
-          </button>
-          {allTags.map((value) => (
-            <button
-              key={value}
-              type="button"
-              onClick={() => setTag(tag === value ? null : value)}
-              className={
-                tag === value
-                  ? 'shrink-0 rounded-full bg-accent/15 px-2.5 py-1 text-[11px] font-semibold text-accent'
-                  : 'shrink-0 rounded-full border border-border px-2.5 py-1 text-[11px] font-medium text-muted-foreground'
-              }
-            >
-              #{value}
-            </button>
-          ))}
-        </div>
-      )}
+      <FilterToolbar<ShoppingStatus>
+        search={query}
+        onSearch={setQuery}
+        searchPlaceholder="Buscar en la lista"
+        statuses={filtersList}
+        status={status}
+        onStatus={(next) => setFilters((current) => ({ ...current, status: next }))}
+        tags={allTags}
+        tag={tag}
+        onTag={(next) => setFilters((current) => ({ ...current, tag: next }))}
+        hasUntagged={hasUntagged}
+        active={status !== 'open' || tag !== null || query !== ''}
+        onReset={() => {
+          setFilters({ status: 'open', tag: null })
+          setQuery('')
+        }}
+      />
 
       {items === undefined ? (
         <div className="space-y-3">
@@ -268,7 +290,7 @@ export function ShoppingPage() {
           }
           action={
             !query && !tag ? (
-              <Button onClick={openNew}>
+              <Button onClick={() => openNew()}>
                 <Plus className="h-4 w-4" />
                 Añadir a la lista
               </Button>
@@ -289,8 +311,8 @@ export function ShoppingPage() {
                     item={item}
                     onToggle={() => toggle(item)}
                     onOpen={() => {
-                      setEditing(item)
-                      setEditorOpen(true)
+                      setDetailId(item.id)
+                      setDetailOpen(true)
                     }}
                   />
                 ))}
@@ -320,8 +342,8 @@ export function ShoppingPage() {
                     item={item}
                     onToggle={() => toggle(item)}
                     onOpen={() => {
-                      setEditing(item)
-                      setEditorOpen(true)
+                      setDetailId(item.id)
+                      setDetailOpen(true)
                     }}
                   />
                 ))}
@@ -331,10 +353,26 @@ export function ShoppingPage() {
         </div>
       )}
 
+      <ShoppingDetailSheet
+        open={detailOpen}
+        onOpenChange={setDetailOpen}
+        item={selected}
+        onEdit={() => {
+          if (!selected) return
+          setDetailOpen(false)
+          setEditing(selected)
+          setEditorOpen(true)
+        }}
+        onToggle={() => selected && toggle(selected)}
+        onDelete={() => selected && removeItem(selected)}
+      />
+
       <ShoppingEditorSheet
         open={editorOpen}
         onOpenChange={setEditorOpen}
         item={editing}
+        initialText={editorSeed}
+        onSaved={() => setQuickText('')}
       />
     </>
   )
