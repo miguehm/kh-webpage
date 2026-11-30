@@ -295,7 +295,7 @@ const es: Messages = {
     serverCounts: 'Tareas / compras en servidor',
     serverTime: 'Servidor',
     syncNow: 'Sincronizar ahora',
-    versionLabel: 'Kh 0.2.0',
+    versionLabel: 'Kh 0.3.0',
     language: 'Idioma',
     languageDescription: 'Idioma de la app',
     credentials: {
