@@ -117,6 +117,21 @@ Estado: cliente web/PWA y app Android base completados; auth JWT integrada
 - [x] Dispositivos: listar, crear token una sola vez, copiar y revocar.
 - [x] i18n en/es y tests de sesión/API.
 
+### A6 — Retirada de API key / hnmd 2.0.0 (deuda técnica diferida)
+
+Estado: **deuda técnica diferida (2026-11-30)**. La web ya es JWT-only y no
+tiene fallback a `api_key`; el backend sigue en `AUTH_MODE=dual` para clientes
+antiguos.
+
+- [ ] Eliminar el cleanup de `kh.apiKey` y la traducción `missing_api_key`
+  cuando hnmd 2.0.0 ya no acepte API keys.
+- [ ] Retirar la mención a `AUTH_MODE=dual` del README local y del diagnóstico.
+- [ ] Verificar que ninguna PWA cacheada con la versión 0.1.0 siga enviando
+  API key antes de cambiar el backend a `AUTH_MODE=jwt`.
+- [ ] Actualizar la guía de despliegue a JWT-only y OpenAPI 2.0.0.
+- [ ] Revisar la CSP y el almacenamiento del refresh (localStorage) cuando web
+  y API compartan origen.
+
 ### F10 — Verificación
 
 - [x] `npm test` (30 tests; incluye auth, untagged, i18n y formatos).

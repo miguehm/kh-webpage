@@ -243,3 +243,6 @@ offline, reconexión y sincronización.
 - La búsqueda no se persiste; solo `status` y `tag`.
 - El refresh token web queda en `localStorage`; usa HTTPS, una CSP estricta y
   no instales scripts de terceros. El access token nunca se persiste.
+- **A6 (deuda técnica diferida):** la retirada definitiva de `API_KEYS` y del
+  modo `AUTH_MODE=dual` en hnmd queda pendiente; la web ya es JWT-only, pero el
+  backend mantiene la compatibilidad temporal con clientes antiguos.
