@@ -1,6 +1,8 @@
 import { CalendarDays, Check, ChevronRight } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import type { TodoView } from '../../db/hooks'
-import { formatDueDate, isOverdue } from '../../domain/dates'
+import { isOverdue } from '../../domain/dates'
+import { useFormatters } from '../../i18n/useFormatters'
 import { cn } from '../../lib/cn'
 import { Badge } from '../../components/ui/badge'
 
@@ -13,6 +15,8 @@ export function TodoRow({
   onToggle: () => void
   onOpen: () => void
 }) {
+  const { t } = useTranslation()
+  const { formatDueDate } = useFormatters()
   const overdue = !todo.done && isOverdue(todo.due_date)
   return (
     <article className="flex items-start gap-3 border-b border-border/70 py-3 last:border-b-0">
@@ -23,7 +27,7 @@ export function TodoRow({
           event.stopPropagation()
           onToggle()
         }}
-        aria-label={todo.done ? 'Marcar como pendiente' : 'Marcar como hecha'}
+        aria-label={todo.done ? t('todos.row.markPending') : t('todos.row.markDone')}
       >
         <span
           className={cn(
@@ -52,7 +56,7 @@ export function TodoRow({
           {todo.hasPending && (
             <span
               className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-primary"
-              title="Cambio pendiente de sincronizar"
+              title={t('todos.row.pendingSync')}
             />
           )}
         </span>

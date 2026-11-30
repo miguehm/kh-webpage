@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ListTodo, Plus } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -18,14 +19,15 @@ import { usePersistedFilters } from '../lib/usePersistedFilters'
 
 type TodoStatus = 'open' | 'done' | 'due_soon' | 'overdue'
 
-const filtersList: Array<{ id: TodoStatus; label: string }> = [
-  { id: 'open', label: 'Abiertas' },
-  { id: 'done', label: 'Hechas' },
-  { id: 'due_soon', label: 'Por vencer' },
-  { id: 'overdue', label: 'Vencidas' },
+const filtersList: Array<{ id: TodoStatus; labelKey: string }> = [
+  { id: 'open', labelKey: 'todos.filters.open' },
+  { id: 'done', labelKey: 'todos.filters.done' },
+  { id: 'due_soon', labelKey: 'todos.filters.dueSoon' },
+  { id: 'overdue', labelKey: 'todos.filters.overdue' },
 ]
 
 export function TodosPage() {
+  const { t } = useTranslation()
   const todos = useLocalTodos()
   const [filters, setFilters] = usePersistedFilters<TodoStatus>(
     'kh.filters.todos.v1',
@@ -64,10 +66,11 @@ export function TodosPage() {
   const statuses = useMemo(
     () =>
       filtersList.map((filter) => ({
-        ...filter,
+        id: filter.id,
+        label: t(filter.labelKey),
         count: filterCounts[filter.id],
       })),
-    [filterCounts],
+    [filterCounts, t],
   )
   const visible = useMemo(
     () =>
@@ -97,7 +100,7 @@ export function TodosPage() {
 
   const toggle = (todo: TodoView) => {
     void toggleTodoDoneLocal(todo.id).catch((error: unknown) => {
-      toast.error(error instanceof Error ? error.message : 'No se pudo actualizar')
+      toast.error(error instanceof Error ? error.message : t('todos.toasts.updateFailed'))
     })
   }
 
@@ -105,9 +108,9 @@ export function TodosPage() {
     const snapshot = todo
     void deleteTodoLocal(todo.id).then(() => {
       setDetailOpen(false)
-      toast('Tarea borrada', {
+      toast(t('todos.toasts.deleted'), {
         action: {
-          label: 'Deshacer',
+          label: t('common.undo'),
           onClick: () => {
             void createTodoLocal({
               id: snapshot.id,
@@ -126,12 +129,16 @@ export function TodosPage() {
   return (
     <>
       <PageHeader
-        eyebrow={filterCounts.open > 0 ? `${filterCounts.open} abiertas` : 'Todo al día'}
-        title="Tareas"
+        eyebrow={
+          filterCounts.open > 0
+            ? t('todos.eyebrowOpen', { count: filterCounts.open })
+            : t('todos.allDone')
+        }
+        title={t('todos.title')}
         actions={
           <Button size="sm" variant="outline" onClick={openNew}>
             <Plus className="h-4 w-4" />
-            Nueva
+            {t('todos.newTask')}
           </Button>
         }
       />
@@ -140,7 +147,7 @@ export function TodosPage() {
       <FilterToolbar<TodoStatus>
         search={query}
         onSearch={setQuery}
-        searchPlaceholder="Buscar tareas"
+        searchPlaceholder={t('todos.searchPlaceholder')}
         statuses={statuses}
         status={status}
         onStatus={(next) => setFilters((current) => ({ ...current, status: next }))}
@@ -166,25 +173,25 @@ export function TodosPage() {
           icon={<ListTodo className="h-6 w-6" />}
           title={
             query || tag
-              ? 'Sin resultados'
+              ? t('todos.empty.noResultsTitle')
               : status === 'done'
-                ? 'Aún no hay tareas hechas'
+                ? t('todos.empty.doneTitle')
                 : status === 'overdue'
-                  ? 'Nada vencido'
+                  ? t('todos.empty.overdueTitle')
                   : status === 'due_soon'
-                    ? 'Nada por vencer'
-                    : 'Nada pendiente'
+                    ? t('todos.empty.dueSoonTitle')
+                    : t('todos.empty.openTitle')
           }
           description={
             query || tag
-              ? 'Prueba con otra búsqueda o quita el filtro de tag.'
-              : 'Apunta lo siguiente que tengas que hacer. Se guarda en el teléfono al instante.'
+              ? t('todos.empty.noResultsDescription')
+              : t('todos.empty.openDescription')
           }
           action={
             !query && !tag ? (
               <Button onClick={openNew}>
                 <Plus className="h-4 w-4" />
-                Crear tarea
+                {t('todos.newTask')}
               </Button>
             ) : undefined
           }

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { cn } from '../../lib/cn'
 
 export function DetailSection({
@@ -42,8 +43,9 @@ export function DetailField({
 }
 
 export function DetailTags({ tags }: { tags: string[] }) {
+  const { t } = useTranslation()
   if (tags.length === 0) {
-    return <span className="text-sm text-muted-foreground">Sin etiqueta</span>
+    return <span className="text-sm text-muted-foreground">{t('common.untagged')}</span>
   }
   return (
     <div className="flex flex-wrap gap-1.5">

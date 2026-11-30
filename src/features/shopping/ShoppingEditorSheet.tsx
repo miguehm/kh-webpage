@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Trash2 } from 'lucide-react'
 import {
@@ -8,7 +9,8 @@ import {
 } from '../../db/shopping'
 import type { ShoppingView } from '../../db/hooks'
 import { normalizeTags } from '../../domain/tags'
-import { formatMXN, minorToInput, parseMXNToMinor, parseQuantityInput } from '../../domain/money'
+import { minorToInput, parseMXNToMinor, parseQuantityInput } from '../../domain/money'
+import { useFormatters } from '../../i18n/useFormatters'
 import { Button } from '../../components/ui/button'
 import { Checkbox } from '../../components/ui/checkbox'
 import { Input } from '../../components/ui/input'
@@ -48,6 +50,8 @@ export function ShoppingEditorSheet({
   initialText?: string
   onSaved?: () => void
 }) {
+  const { t } = useTranslation()
+  const { formatMXN } = useFormatters()
   const [text, setText] = useState('')
   const [tags, setTags] = useState('')
   const [details, setDetails] = useState('')
@@ -75,12 +79,12 @@ export function ShoppingEditorSheet({
     if (!text.trim()) return
     const parsedQuantity = parseQuantityInput(quantity)
     if (parsedQuantity == null) {
-      toast.error('La cantidad debe estar entre 0.001 y 9999')
+      toast.error(t('errors.quantityRange'))
       return
     }
     const parsedPrice = price.trim() ? parseMXNToMinor(price) : null
     if (price.trim() && parsedPrice == null) {
-      toast.error('El precio no es válido')
+      toast.error(t('errors.priceInvalid'))
       return
     }
 
@@ -98,15 +102,15 @@ export function ShoppingEditorSheet({
       }
       if (item) {
         await updateShoppingLocal(item.id, input)
-        toast.success('Ítem actualizado')
+        toast.success(t('shopping.toasts.updated'))
       } else {
         await createShoppingLocal(input)
         onSaved?.()
-        toast.success('Añadido a la lista')
+        toast.success(t('shopping.toasts.added'))
       }
       onOpenChange(false)
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'No se pudo guardar')
+      toast.error(error instanceof Error ? error.message : t('shopping.toasts.saveFailed'))
     } finally {
       setSaving(false)
     }
@@ -117,9 +121,9 @@ export function ShoppingEditorSheet({
     const snapshot = item
     await deleteShoppingLocal(item.id)
     onOpenChange(false)
-    toast('Ítem borrado', {
+    toast(t('shopping.toasts.deleted'), {
       action: {
-        label: 'Deshacer',
+        label: t('common.undo'),
         onClick: () => {
           void createShoppingLocal({
             id: snapshot.id,
@@ -141,28 +145,26 @@ export function ShoppingEditorSheet({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent>
         <SheetHeader>
-          <SheetTitle>{item ? 'Editar compra' : 'Nueva compra'}</SheetTitle>
-          <SheetDescription>
-            El importe es el total de la línea, en pesos. La unidad es opcional.
-          </SheetDescription>
+          <SheetTitle>{item ? t('shopping.editor.editTitle') : t('shopping.editor.newTitle')}</SheetTitle>
+          <SheetDescription>{t('shopping.editor.description')}</SheetDescription>
         </SheetHeader>
 
         <form onSubmit={submit} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="shop-text">Qué comprar</Label>
+            <Label htmlFor="shop-text">{t('shopping.editor.textLabel')}</Label>
             <Input
               id="shop-text"
               autoFocus
               value={text}
               onChange={(event) => setText(event.target.value)}
-              placeholder="Leche entera #lacteos"
+              placeholder={t('shopping.editor.titlePlaceholder')}
               maxLength={300}
             />
           </div>
 
           <div className="grid grid-cols-[1fr_1fr] gap-3">
             <div className="space-y-2">
-              <Label htmlFor="shop-qty">Cantidad</Label>
+              <Label htmlFor="shop-qty">{t('shopping.editor.quantityLabel')}</Label>
               <Input
                 id="shop-qty"
                 inputMode="decimal"
@@ -172,13 +174,13 @@ export function ShoppingEditorSheet({
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="shop-unit">Unidad</Label>
+              <Label htmlFor="shop-unit">{t('shopping.editor.unitLabel')}</Label>
               <Input
                 id="shop-unit"
                 list="shopping-units"
                 value={unit}
                 onChange={(event) => setUnit(event.target.value)}
-                placeholder="kg, l, pcs"
+                placeholder={t('shopping.editor.unitPlaceholder')}
                 autoCapitalize="none"
               />
               <datalist id="shopping-units">
@@ -190,7 +192,7 @@ export function ShoppingEditorSheet({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="shop-price">Importe total (MXN)</Label>
+            <Label htmlFor="shop-price">{t('shopping.editor.priceLabel')}</Label>
             <Input
               id="shop-price"
               inputMode="decimal"
@@ -200,24 +202,24 @@ export function ShoppingEditorSheet({
             />
             <p className="text-[11px] text-muted-foreground">
               {price.trim() && parseMXNToMinor(price) != null
-                ? `Se guardará como ${formatMXN(parseMXNToMinor(price))}`
-                : 'Déjalo vacío si no conoces el precio.'}
+                ? t('shopping.editor.pricePreview', { amount: formatMXN(parseMXNToMinor(price)) })
+                : t('shopping.editor.priceHint')}
             </p>
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="shop-tags">Tags / pasillo</Label>
+            <Label htmlFor="shop-tags">{t('shopping.editor.tagsLabel')}</Label>
             <Input
               id="shop-tags"
               value={tags}
               onChange={(event) => setTags(event.target.value)}
-              placeholder="frescos, limpieza"
+              placeholder={t('shopping.editor.tagsPlaceholder')}
               autoCapitalize="none"
             />
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="shop-due">Fecha límite</Label>
+            <Label htmlFor="shop-due">{t('shopping.editor.dueLabel')}</Label>
             <Input
               id="shop-due"
               type="date"
@@ -227,12 +229,12 @@ export function ShoppingEditorSheet({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="shop-details">Nota</Label>
+            <Label htmlFor="shop-details">{t('shopping.editor.detailsLabel')}</Label>
             <Textarea
               id="shop-details"
               value={details}
               onChange={(event) => setDetails(event.target.value)}
-              placeholder="Marca, tamaño, alternativa…"
+              placeholder={t('shopping.editor.detailsPlaceholder')}
               rows={3}
             />
           </div>
@@ -244,7 +246,7 @@ export function ShoppingEditorSheet({
               onCheckedChange={(checked) => setPurchased(checked === true)}
             />
             <Label htmlFor="shop-purchased" className="normal-case tracking-normal">
-              Ya está comprado
+              {t('shopping.editor.purchasedLabel')}
             </Label>
           </div>
 
@@ -257,16 +259,16 @@ export function ShoppingEditorSheet({
                 onClick={() => void remove()}
               >
                 <Trash2 className="h-4 w-4" />
-                Borrar
+                {t('common.delete')}
               </Button>
             )}
             <SheetClose asChild>
               <Button type="button" variant="outline">
-                Cancelar
+                {t('common.cancel')}
               </Button>
             </SheetClose>
             <Button type="submit" disabled={saving || !text.trim()}>
-              Guardar
+              {t('common.save')}
             </Button>
           </SheetFooter>
         </form>

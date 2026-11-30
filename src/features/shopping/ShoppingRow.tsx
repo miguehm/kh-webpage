@@ -1,7 +1,8 @@
 import { CalendarDays, Check, ChevronRight } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import type { ShoppingView } from '../../db/hooks'
-import { formatDueDate, isOverdue } from '../../domain/dates'
-import { formatMXN, formatQuantity } from '../../domain/money'
+import { isOverdue } from '../../domain/dates'
+import { useFormatters } from '../../i18n/useFormatters'
 import { cn } from '../../lib/cn'
 import { Badge } from '../../components/ui/badge'
 
@@ -14,6 +15,8 @@ export function ShoppingRow({
   onToggle: () => void
   onOpen: () => void
 }) {
+  const { t } = useTranslation()
+  const { formatDueDate, formatMXN, formatQuantity } = useFormatters()
   const overdue = !item.purchased && isOverdue(item.due_date)
   const quantity =
     item.quantity !== 1 || item.unit
@@ -29,7 +32,7 @@ export function ShoppingRow({
           event.stopPropagation()
           onToggle()
         }}
-        aria-label={item.purchased ? 'Marcar como pendiente' : 'Marcar como comprado'}
+        aria-label={item.purchased ? t('shopping.row.markPending') : t('shopping.row.markPurchased')}
       >
         <span
           className={cn(
@@ -61,7 +64,7 @@ export function ShoppingRow({
           {item.hasPending && (
             <span
               className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-primary"
-              title="Cambio pendiente de sincronizar"
+              title={t('shopping.row.pendingSync')}
             />
           )}
         </span>

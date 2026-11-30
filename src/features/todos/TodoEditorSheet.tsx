@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Trash2 } from 'lucide-react'
 import { createTodoLocal, deleteTodoLocal, updateTodoLocal } from '../../db/todos'
@@ -36,6 +37,7 @@ export function TodoEditorSheet({
   onOpenChange: (open: boolean) => void
   todo?: TodoView | null
 }) {
+  const { t } = useTranslation()
   const [text, setText] = useState('')
   const [tags, setTags] = useState('')
   const [details, setDetails] = useState('')
@@ -63,14 +65,14 @@ export function TodoEditorSheet({
       }
       if (todo) {
         await updateTodoLocal(todo.id, input)
-        toast.success('Tarea actualizada')
+        toast.success(t('todos.toasts.updated'))
       } else {
         await createTodoLocal(input)
-        toast.success('Tarea guardada')
+        toast.success(t('todos.toasts.saved'))
       }
       onOpenChange(false)
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'No se pudo guardar')
+      toast.error(error instanceof Error ? error.message : t('todos.toasts.saveFailed'))
     } finally {
       setSaving(false)
     }
@@ -81,9 +83,9 @@ export function TodoEditorSheet({
     const snapshot = todo
     await deleteTodoLocal(todo.id)
     onOpenChange(false)
-    toast('Tarea borrada', {
+    toast(t('todos.toasts.deleted'), {
       action: {
-        label: 'Deshacer',
+        label: t('common.undo'),
         onClick: () => {
           void createTodoLocal({
             id: snapshot.id,
@@ -102,36 +104,34 @@ export function TodoEditorSheet({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent>
         <SheetHeader>
-          <SheetTitle>{todo ? 'Editar tarea' : 'Nueva tarea'}</SheetTitle>
-          <SheetDescription>
-            Usa #tags para agrupar. La fecha límite es opcional.
-          </SheetDescription>
+          <SheetTitle>{todo ? t('todos.editor.editTitle') : t('todos.editor.newTitle')}</SheetTitle>
+          <SheetDescription>{t('todos.editor.description')}</SheetDescription>
         </SheetHeader>
 
         <form onSubmit={submit} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="todo-text">Qué hay que hacer</Label>
+            <Label htmlFor="todo-text">{t('todos.editor.textLabel')}</Label>
             <Input
               id="todo-text"
               autoFocus
               value={text}
               onChange={(event) => setText(event.target.value)}
-              placeholder="Comprar leche #casa"
+              placeholder={t('todos.editor.titlePlaceholder')}
               maxLength={300}
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="todo-tags">Tags</Label>
+            <Label htmlFor="todo-tags">{t('todos.editor.tagsLabel')}</Label>
             <Input
               id="todo-tags"
               value={tags}
               onChange={(event) => setTags(event.target.value)}
-              placeholder="casa, urgente"
+              placeholder={t('todos.editor.tagsPlaceholder')}
               autoCapitalize="none"
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="todo-due">Fecha límite</Label>
+            <Label htmlFor="todo-due">{t('todos.editor.dueLabel')}</Label>
             <Input
               id="todo-due"
               type="date"
@@ -140,12 +140,12 @@ export function TodoEditorSheet({
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="todo-details">Nota</Label>
+            <Label htmlFor="todo-details">{t('todos.editor.detailsLabel')}</Label>
             <Textarea
               id="todo-details"
               value={details}
               onChange={(event) => setDetails(event.target.value)}
-              placeholder="Detalles opcionales"
+              placeholder={t('todos.editor.detailsPlaceholder')}
               rows={3}
             />
           </div>
@@ -159,16 +159,16 @@ export function TodoEditorSheet({
                 onClick={() => void remove()}
               >
                 <Trash2 className="h-4 w-4" />
-                Borrar
+                {t('common.delete')}
               </Button>
             )}
             <SheetClose asChild>
               <Button type="button" variant="outline">
-                Cancelar
+                {t('common.cancel')}
               </Button>
             </SheetClose>
             <Button type="submit" disabled={saving || !text.trim()}>
-              Guardar
+              {t('common.save')}
             </Button>
           </SheetFooter>
         </form>

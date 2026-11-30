@@ -1,7 +1,8 @@
 import { CalendarDays, CheckCircle2, Circle, Pencil, Trash2 } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import type { ShoppingView } from '../../db/hooks'
-import { formatDateTime, formatDueDate, isOverdue } from '../../domain/dates'
-import { formatMXN, formatQuantity } from '../../domain/money'
+import { isOverdue } from '../../domain/dates'
+import { useFormatters } from '../../i18n/useFormatters'
 import { Badge } from '../../components/ui/badge'
 import { Button } from '../../components/ui/button'
 import {
@@ -29,6 +30,8 @@ export function ShoppingDetailSheet({
   onToggle: () => void
   onDelete: () => void
 }) {
+  const { t } = useTranslation()
+  const { formatDateTime, formatDueDate, formatMXN, formatQuantity } = useFormatters()
   if (!item) return null
   const overdue = !item.purchased && isOverdue(item.due_date)
   const quantity = `${formatQuantity(item.quantity)}${item.unit ? ` ${item.unit}` : ''}`
@@ -44,9 +47,13 @@ export function ShoppingDetailSheet({
               ) : (
                 <Circle className="mr-1 h-3 w-3" />
               )}
-              {item.purchased ? 'Comprado' : overdue ? 'Vencido' : 'Pendiente'}
+              {item.purchased
+                ? t('shopping.detail.purchased')
+                : overdue
+                  ? t('shopping.detail.overdue')
+                  : t('shopping.detail.pending')}
             </Badge>
-            {item.hasPending && <Badge variant="default">Sin sincronizar</Badge>}
+            {item.hasPending && <Badge variant="default">{t('common.unsynced')}</Badge>}
           </div>
           <SheetTitle>{item.title}</SheetTitle>
           <SheetDescription>
@@ -55,47 +62,47 @@ export function ShoppingDetailSheet({
         </SheetHeader>
 
         <div className="space-y-1">
-          <DetailSection title="Compra">
+          <DetailSection title={t('shopping.detail.purchase')}>
             <dl>
-              <DetailField label="Cantidad" tabular>
+              <DetailField label={t('shopping.detail.quantity')} tabular>
                 {quantity}
               </DetailField>
-              <DetailField label="Importe total" tabular>
-                {item.price_minor != null ? formatMXN(item.price_minor) : 'Sin precio'}
+              <DetailField label={t('shopping.detail.total')} tabular>
+                {item.price_minor != null ? formatMXN(item.price_minor) : t('shopping.detail.noPrice')}
               </DetailField>
-              <DetailField label="Moneda">{item.currency}</DetailField>
-              <DetailField label="Fecha límite">
+              <DetailField label={t('shopping.detail.currency')}>{item.currency}</DetailField>
+              <DetailField label={t('shopping.detail.dueDate')}>
                 {item.due_date ? (
                   <span className="inline-flex items-center gap-1">
                     <CalendarDays className="h-3.5 w-3.5 text-muted-foreground" />
                     {formatDueDate(item.due_date)}
                   </span>
                 ) : (
-                  'Sin fecha'
+                  t('shopping.detail.noDate')
                 )}
               </DetailField>
               {item.purchased_at && (
-                <DetailField label="Comprado el">{formatDateTime(item.purchased_at)}</DetailField>
+                <DetailField label={t('shopping.detail.purchasedAt')}>{formatDateTime(item.purchased_at)}</DetailField>
               )}
-              <DetailField label="Creado">{formatDateTime(item.created_at)}</DetailField>
-              <DetailField label="Actualizado">{formatDateTime(item.updated_at)}</DetailField>
-              <DetailField label="Revisión" tabular>
+              <DetailField label={t('shopping.detail.created')}>{formatDateTime(item.created_at)}</DetailField>
+              <DetailField label={t('shopping.detail.updated')}>{formatDateTime(item.updated_at)}</DetailField>
+              <DetailField label={t('shopping.detail.revision')} tabular>
                 {item.revision}
               </DetailField>
             </dl>
           </DetailSection>
 
-          <DetailSection title="Pasillo / etiquetas">
+          <DetailSection title={t('shopping.detail.tags')}>
             <DetailTags tags={item.tags} />
           </DetailSection>
 
-          <DetailSection title="Nota">
+          <DetailSection title={t('shopping.detail.note')}>
             {item.details ? (
               <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground/90">
                 {item.details}
               </p>
             ) : (
-              <p className="text-sm text-muted-foreground">Sin nota.</p>
+              <p className="text-sm text-muted-foreground">{t('common.noNotes')}</p>
             )}
           </DetailSection>
         </div>
@@ -108,14 +115,14 @@ export function ShoppingDetailSheet({
             onClick={onDelete}
           >
             <Trash2 className="h-4 w-4" />
-            Borrar
+            {t('common.delete')}
           </Button>
           <Button type="button" variant="outline" onClick={onToggle}>
-            {item.purchased ? 'Marcar pendiente' : 'Marcar comprado'}
+            {item.purchased ? t('shopping.detail.markPending') : t('shopping.detail.markPurchased')}
           </Button>
           <Button type="button" onClick={onEdit}>
             <Pencil className="h-4 w-4" />
-            Editar
+            {t('common.edit')}
           </Button>
         </SheetFooter>
       </SheetContent>

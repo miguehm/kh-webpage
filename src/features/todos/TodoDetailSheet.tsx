@@ -1,6 +1,8 @@
 import { CalendarDays, CheckCircle2, Circle, Pencil, Trash2 } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import type { TodoView } from '../../db/hooks'
-import { formatDateTime, formatDueDate, isOverdue } from '../../domain/dates'
+import { isOverdue } from '../../domain/dates'
+import { useFormatters } from '../../i18n/useFormatters'
 import { Badge } from '../../components/ui/badge'
 import { Button } from '../../components/ui/button'
 import {
@@ -28,6 +30,8 @@ export function TodoDetailSheet({
   onToggle: () => void
   onDelete: () => void
 }) {
+  const { t } = useTranslation()
+  const { formatDateTime, formatDueDate } = useFormatters()
   if (!todo) return null
   const overdue = !todo.done && isOverdue(todo.due_date)
 
@@ -42,53 +46,55 @@ export function TodoDetailSheet({
               ) : (
                 <Circle className="mr-1 h-3 w-3" />
               )}
-              {todo.done ? 'Hecha' : overdue ? 'Vencida' : 'Pendiente'}
+              {todo.done
+                ? t('todos.detail.done')
+                : overdue
+                  ? t('todos.detail.overdue')
+                  : t('todos.detail.pending')}
             </Badge>
-            {todo.hasPending && <Badge variant="default">Sin sincronizar</Badge>}
+            {todo.hasPending && <Badge variant="default">{t('common.unsynced')}</Badge>}
           </div>
           <SheetTitle>{todo.title}</SheetTitle>
           <SheetDescription>
-            {todo.due_date
-              ? `Para ${formatDueDate(todo.due_date)}`
-              : 'Sin fecha límite'}
+            {todo.due_date ? formatDueDate(todo.due_date) : t('common.noDueDate')}
           </SheetDescription>
         </SheetHeader>
 
         <div className="space-y-1">
-          <DetailSection title="Estado">
+          <DetailSection title={t('todos.detail.status')}>
             <dl>
-              <DetailField label="Fecha límite">
+              <DetailField label={t('todos.detail.dueDate')}>
                 {todo.due_date ? (
                   <span className="inline-flex items-center gap-1">
                     <CalendarDays className="h-3.5 w-3.5 text-muted-foreground" />
                     {formatDueDate(todo.due_date)}
                   </span>
                 ) : (
-                  'Sin fecha'
+                  t('todos.detail.noDate')
                 )}
               </DetailField>
-              <DetailField label="Creada">{formatDateTime(todo.created_at)}</DetailField>
-              <DetailField label="Actualizada">{formatDateTime(todo.updated_at)}</DetailField>
+              <DetailField label={t('todos.detail.created')}>{formatDateTime(todo.created_at)}</DetailField>
+              <DetailField label={t('todos.detail.updated')}>{formatDateTime(todo.updated_at)}</DetailField>
               {todo.done_at && (
-                <DetailField label="Completada">{formatDateTime(todo.done_at)}</DetailField>
+                <DetailField label={t('todos.detail.completed')}>{formatDateTime(todo.done_at)}</DetailField>
               )}
-              <DetailField label="Revisión" tabular>
+              <DetailField label={t('common.revision')} tabular>
                 {todo.revision}
               </DetailField>
             </dl>
           </DetailSection>
 
-          <DetailSection title="Etiquetas">
+          <DetailSection title={t('todos.detail.tags')}>
             <DetailTags tags={todo.tags} />
           </DetailSection>
 
-          <DetailSection title="Nota">
+          <DetailSection title={t('todos.detail.note')}>
             {todo.details ? (
               <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground/90">
                 {todo.details}
               </p>
             ) : (
-              <p className="text-sm text-muted-foreground">Sin nota.</p>
+              <p className="text-sm text-muted-foreground">{t('common.noNotes')}</p>
             )}
           </DetailSection>
         </div>
@@ -101,14 +107,14 @@ export function TodoDetailSheet({
             onClick={onDelete}
           >
             <Trash2 className="h-4 w-4" />
-            Borrar
+            {t('common.delete')}
           </Button>
           <Button type="button" variant="outline" onClick={onToggle}>
-            {todo.done ? 'Marcar pendiente' : 'Marcar hecha'}
+            {todo.done ? t('todos.detail.markPending') : t('todos.detail.markDone')}
           </Button>
           <Button type="button" onClick={onEdit}>
             <Pencil className="h-4 w-4" />
-            Editar
+            {t('common.edit')}
           </Button>
         </SheetFooter>
       </SheetContent>
