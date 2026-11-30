@@ -1,4 +1,5 @@
 import { CloudOff, CloudUpload, RefreshCw, TriangleAlert } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { cn } from '../../lib/cn'
 
 export type SyncState = 'idle' | 'syncing' | 'offline' | 'error' | 'auth'
@@ -14,24 +15,21 @@ export function SyncBanner({
   message?: string
   onRetry?: () => void
 }) {
+  const { t } = useTranslation()
   if (state === 'idle' && pending === 0) return null
   if (state === 'syncing' && pending === 0) return null
 
   const offline = state === 'offline'
   const error = state === 'error' || state === 'auth'
   const syncing = state === 'syncing'
-  const pendingLabel =
-    pending > 0
-      ? `${pending} cambio${pending === 1 ? '' : 's'} pendiente${pending === 1 ? '' : 's'}`
-      : ''
 
   if (error) {
     return (
       <div className="mb-4 flex items-center gap-2.5 rounded-lg border border-destructive/25 bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive">
         <TriangleAlert className="h-4 w-4 shrink-0" />
         <span className="min-w-0 flex-1">
-          {message ?? 'No se pudo sincronizar'}
-          {pendingLabel ? ` · ${pendingLabel}` : ''}
+          {message ?? t('sync.failed')}
+          {pending > 0 ? ` · ${t('sync.pending', { count: pending })}` : ''}
         </span>
         {onRetry && (
           <button
@@ -39,7 +37,7 @@ export function SyncBanner({
             onClick={onRetry}
             className="rounded-md border border-current/30 px-2 py-1 text-[11px] font-semibold"
           >
-            Reintentar
+            {t('common.retry')}
           </button>
         )}
       </div>
@@ -64,10 +62,14 @@ export function SyncBanner({
       )}
       <span>
         {offline
-          ? `Sin conexión${pendingLabel ? ` · ${pendingLabel}` : ''}`
+          ? pending
+            ? t('sync.offlinePending', { count: pending })
+            : t('sync.offline')
           : syncing
-            ? `Sincronizando${pendingLabel ? ` · ${pendingLabel}` : ''}`
-            : `${pendingLabel || 'Cambios por sincronizar'}`}
+            ? pending
+              ? t('sync.syncingPending', { count: pending })
+              : t('sync.syncing')
+            : t('sync.pending', { count: pending })}
       </span>
     </div>
   )

@@ -1,11 +1,13 @@
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 
 export function Logo({ compact = false }: { compact?: boolean }) {
+  const { t } = useTranslation()
   return (
     <Link
       to="/shopping"
       className="inline-flex items-center gap-2 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      aria-label="Kh, ir a compras"
+      aria-label={t('nav.shopping')}
     >
       <img
         src="/icons/icon.svg"

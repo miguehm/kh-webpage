@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import {
@@ -9,6 +10,7 @@ import {
   Database,
   Download,
   KeyRound,
+  Languages,
   Monitor,
   Moon,
   RefreshCw,
@@ -35,10 +37,11 @@ import {
   SheetTitle,
 } from '../components/ui/sheet'
 import { db } from '../db/db'
-import { formatDateTime, formatRelative } from '../domain/dates'
 import { syncNow } from '../sync/engine'
 import { useSyncStore } from '../sync/status'
 import { useConflictCount, usePendingCount } from '../sync/useSync'
+import { useLanguage } from '../i18n'
+import { useFormatters } from '../i18n/useFormatters'
 import { useThemeStore } from '../lib/theme'
 import {
   configureSyncChannel,
@@ -80,6 +83,9 @@ function SettingsRow({
 }
 
 export function SettingsPage() {
+  const { t } = useTranslation()
+  const { language, setLanguage } = useLanguage()
+  const { formatDateTime, formatRelative } = useFormatters()
   const auth = useAuthStore()
   const syncState = useSyncStore((store) => store.state)
   const lastSync = useSyncStore((store) => store.lastSync)
@@ -89,6 +95,7 @@ export function SettingsPage() {
   const cycleTheme = useThemeStore((state) => state.cycleMode)
   const [credentialsOpen, setCredentialsOpen] = useState(false)
   const [conflictsOpen, setConflictsOpen] = useState(false)
+  const [languageOpen, setLanguageOpen] = useState(false)
   const [baseUrl, setBaseUrl] = useState(auth.baseUrl)
   const [apiKey, setApiKey] = useState(auth.apiKey)
   const [saving, setSaving] = useState(false)
@@ -108,9 +115,9 @@ export function SettingsPage() {
   )
 
   const maskedKey = useMemo(() => {
-    if (!auth.apiKey) return 'sin configurar'
+    if (!auth.apiKey) return t('settings.notConfigured')
     return `${auth.apiKey.slice(0, 3)}••••${auth.apiKey.slice(-3)}`
-  }, [auth.apiKey])
+  }, [auth.apiKey, t])
 
   const saveCredentials = async (event: React.FormEvent) => {
     event.preventDefault()
@@ -118,10 +125,10 @@ export function SettingsPage() {
     try {
       const ok = await auth.save(baseUrl, apiKey)
       if (ok) {
-        toast.success('Conexión validada')
+        toast.success(t('settings.toasts.validated'))
         setCredentialsOpen(false)
       } else {
-        toast.error(useAuthStore.getState().error ?? 'No se pudo validar la conexión')
+        toast.error(useAuthStore.getState().error ?? t('settings.toasts.validationFailed'))
       }
     } finally {
       setSaving(false)
@@ -133,7 +140,7 @@ export function SettingsPage() {
     if (next) {
       const granted = await requestSyncNotificationPermission()
       if (!granted) {
-        toast.error('No se concedió permiso para las notificaciones')
+        toast.error(t('settings.toasts.notificationPermission'))
         return
       }
       await configureSyncChannel()
@@ -146,7 +153,7 @@ export function SettingsPage() {
     setSyncing(true)
     try {
       await syncNow('settings')
-      if (useSyncStore.getState().state === 'idle') toast.success('Sincronizado')
+      if (useSyncStore.getState().state === 'idle') toast.success(t('settings.toasts.synced'))
     } finally {
       setSyncing(false)
     }
@@ -178,14 +185,12 @@ export function SettingsPage() {
     link.download = `kh-backup-${new Date().toISOString().slice(0, 10)}.json`
     link.click()
     URL.revokeObjectURL(url)
-    toast.success('Copia exportada')
+    toast.success(t('settings.toasts.exported'))
   }
 
   const clearLocal = async () => {
     if (
-      !window.confirm(
-        'Se borrarán las tareas, compras y cambios pendientes de este dispositivo. La API key se conserva.',
-      )
+      !window.confirm(t('settings.clearConfirm'))
     ) {
       return
     }
@@ -195,35 +200,41 @@ export function SettingsPage() {
 
   return (
     <>
-      <PageHeader eyebrow="Kh" title="Ajustes" />
+      <PageHeader eyebrow={t('settings.eyebrow')} title={t('settings.title')} />
       <SyncStatus />
 
       <section className="mb-4 overflow-hidden rounded-xl border border-border bg-card shadow-sm">
         <SettingsRow
           icon={<Cloud className="h-4 w-4" />}
-          title="Servidor"
+          title={t('settings.server')}
           description={auth.baseUrl.replace(/^https?:\/\//, '')}
-          value={auth.status === 'ready' ? (auth.offline ? 'Offline' : 'Conectado') : auth.status}
+          value={
+            auth.status === 'ready'
+              ? auth.offline
+                ? t('common.offline')
+                : t('common.connected')
+              : '—'
+          }
           onClick={() => setCredentialsOpen(true)}
         />
         <Separator />
         <SettingsRow
           icon={<KeyRound className="h-4 w-4" />}
-          title="API key"
-          description="Guardada en este dispositivo"
+          title={t('settings.apiKey')}
+          description={t('settings.storedOnDevice')}
           value={maskedKey}
           onClick={() => setCredentialsOpen(true)}
         />
         <Separator />
         <SettingsRow
           icon={<RefreshCw className="h-4 w-4" />}
-          title="Sincronización"
+          title={t('settings.sync')}
           description={
             syncState === 'syncing'
-              ? 'Sincronizando…'
-              : `Última: ${formatRelative(lastSync)}`
+              ? t('settings.syncingNow')
+              : t('settings.lastSync', { relative: formatRelative(lastSync) })
           }
-          value={`${pending} pendientes`}
+          value={t('settings.pending', { count: pending })}
           onClick={() => void manualSync()}
         />
       </section>
@@ -231,16 +242,30 @@ export function SettingsPage() {
       <section className="mb-4 overflow-hidden rounded-xl border border-border bg-card shadow-sm">
         <SettingsRow
           icon={themeMode === 'system' ? <Monitor className="h-4 w-4" /> : themeMode === 'dark' ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
-          title="Tema"
-          description="Claro, oscuro o sistema"
-          value={themeMode === 'system' ? 'Sistema' : themeMode === 'dark' ? 'Oscuro' : 'Claro'}
+          title={t('settings.theme')}
+          description={t('settings.themeDescription')}
+          value={
+            themeMode === 'system'
+              ? t('common.system')
+              : themeMode === 'dark'
+                ? t('common.dark')
+                : t('common.light')
+          }
           onClick={cycleTheme}
         />
         <Separator />
         <SettingsRow
+          icon={<Languages className="h-4 w-4" />}
+          title={t('settings.language')}
+          description={t('settings.languageDescription')}
+          value={language === 'en' ? t('common.english') : t('common.spanish')}
+          onClick={() => setLanguageOpen(true)}
+        />
+        <Separator />
+        <SettingsRow
           icon={<AlertTriangle className="h-4 w-4" />}
-          title="Conflictos"
-          description="Cambios que perdieron contra el servidor"
+          title={t('settings.conflicts')}
+          description={t('settings.conflictsDescription')}
           value={String(conflicts)}
           onClick={() => setConflictsOpen(true)}
         />
@@ -249,9 +274,9 @@ export function SettingsPage() {
             <Separator />
             <SettingsRow
               icon={<Bell className="h-4 w-4" />}
-              title="Avisos de sync"
-              description="Notificación silenciosa al sincronizar en segundo plano"
-              value={syncNotifications ? 'Activados' : 'Desactivados'}
+              title={t('settings.syncNotifications')}
+              description={t('settings.syncNotificationsDescription')}
+              value={syncNotifications ? t('settings.enabled') : t('settings.disabled')}
               onClick={() => void toggleSyncNotifications()}
             />
           </>
@@ -261,15 +286,15 @@ export function SettingsPage() {
       <section className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
         <SettingsRow
           icon={<Download className="h-4 w-4" />}
-          title="Exportar copia"
-          description="Descarga un JSON con tus datos locales"
+          title={t('settings.exportBackup')}
+          description={t('settings.exportDescription')}
           onClick={() => void exportData()}
         />
         <Separator />
         <SettingsRow
           icon={<Trash2 className="h-4 w-4" />}
-          title="Borrar datos locales"
-          description="Mantiene la API key; borra tareas y compras"
+          title={t('settings.clearLocal')}
+          description={t('settings.clearLocalDescription')}
           onClick={() => void clearLocal()}
         />
       </section>
@@ -277,17 +302,17 @@ export function SettingsPage() {
       {auth.backend && (
         <section className="mt-4 rounded-xl border border-border bg-card p-4 text-xs text-muted-foreground shadow-sm">
           <div className="flex items-center justify-between">
-            <span>Backend</span>
+            <span>{t('settings.backend')}</span>
             <Badge variant="outline">{auth.backend.version}</Badge>
           </div>
           <div className="mt-2 flex items-center justify-between">
-            <span>Tareas / compras en servidor</span>
+            <span>{t('settings.serverCounts')}</span>
             <span className="tabular">
               {auth.backend.todoCount} / {auth.backend.shoppingCount}
             </span>
           </div>
           <div className="mt-2 flex items-center justify-between">
-            <span>Servidor</span>
+            <span>{t('settings.serverTime')}</span>
             <span>{formatDateTime(auth.backend.serverTime)}</span>
           </div>
           {auth.backend.lastRefreshError && (
@@ -299,7 +324,7 @@ export function SettingsPage() {
       )}
 
       <div className="mt-6 flex items-center justify-between px-1 text-xs text-muted-foreground">
-        <span>Kh 0.1.0</span>
+        <span>{t('settings.versionLabel')}</span>
         <button
           type="button"
           className="inline-flex items-center gap-1 font-medium"
@@ -307,21 +332,19 @@ export function SettingsPage() {
           disabled={syncing}
         >
           <RefreshCw className={syncing ? 'h-3 w-3 animate-spin' : 'h-3 w-3'} />
-          Sincronizar ahora
+          {t('settings.syncNow')}
         </button>
       </div>
 
       <Sheet open={credentialsOpen} onOpenChange={setCredentialsOpen}>
         <SheetContent>
           <SheetHeader>
-            <SheetTitle>Servidor y API key</SheetTitle>
-            <SheetDescription>
-              Se validan contra <code>/v1/status</code> antes de guardar.
-            </SheetDescription>
+            <SheetTitle>{t('settings.credentials.title')}</SheetTitle>
+            <SheetDescription>{t('settings.credentials.description')}</SheetDescription>
           </SheetHeader>
           <form onSubmit={saveCredentials} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="settings-base">Servidor</Label>
+              <Label htmlFor="settings-base">{t('settings.credentials.server')}</Label>
               <Input
                 id="settings-base"
                 inputMode="url"
@@ -332,7 +355,7 @@ export function SettingsPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="settings-key">API key</Label>
+              <Label htmlFor="settings-key">{t('settings.credentials.apiKey')}</Label>
               <Input
                 id="settings-key"
                 type="password"
@@ -349,11 +372,11 @@ export function SettingsPage() {
             <SheetFooter>
               <SheetClose asChild>
                 <Button type="button" variant="outline">
-                  Cancelar
+                  {t('settings.credentials.cancel')}
                 </Button>
               </SheetClose>
               <Button type="submit" disabled={saving || !apiKey.trim()}>
-                {saving ? 'Validando…' : 'Guardar'}
+                {saving ? t('settings.credentials.saving') : t('settings.credentials.save')}
               </Button>
             </SheetFooter>
           </form>
@@ -363,15 +386,12 @@ export function SettingsPage() {
       <Sheet open={conflictsOpen} onOpenChange={setConflictsOpen}>
         <SheetContent>
           <SheetHeader>
-            <SheetTitle>Conflictos</SheetTitle>
-            <SheetDescription>
-              Cambios locales que el servidor rechazó. Se conserva la versión
-              del servidor y aquí queda el registro.
-            </SheetDescription>
+            <SheetTitle>{t('settings.conflictsSheet.title')}</SheetTitle>
+            <SheetDescription>{t('settings.conflictsSheet.description')}</SheetDescription>
           </SheetHeader>
           {conflictRows.length === 0 ? (
             <p className="rounded-lg border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">
-              No hay conflictos.
+              {t('settings.conflictsSheet.empty')}
             </p>
           ) : (
             <div className="space-y-2">
@@ -382,7 +402,8 @@ export function SettingsPage() {
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-semibold">
-                      {conflict.entity} · {conflict.entityId}
+                      {conflict.entity === 'todo' ? t('nav.tasks') : t('nav.shopping')} ·{' '}
+                      {conflict.entityId}
                     </span>
                     <Button
                       size="sm"
@@ -391,16 +412,43 @@ export function SettingsPage() {
                         if (conflict.id !== undefined) void db.conflicts.delete(conflict.id)
                       }}
                     >
-                      Descartar
+                      {t('settings.conflictsSheet.dismiss')}
                     </Button>
                   </div>
                   <p className="mt-1 text-[11px] text-muted-foreground">
-                    {conflict.reason} · {formatDateTime(conflict.createdAt)}
+                    {t(`errors.${conflict.reason}`, { defaultValue: conflict.reason })} ·{' '}
+                    {formatDateTime(conflict.createdAt)}
                   </p>
                 </div>
               ))}
             </div>
           )}
+        </SheetContent>
+      </Sheet>
+
+      <Sheet open={languageOpen} onOpenChange={setLanguageOpen}>
+        <SheetContent>
+          <SheetHeader>
+            <SheetTitle>{t('settings.language')}</SheetTitle>
+            <SheetDescription>{t('settings.languageDescription')}</SheetDescription>
+          </SheetHeader>
+          <div className="space-y-2">
+            {(['en', 'es'] as const).map((option) => (
+              <Button
+                key={option}
+                type="button"
+                variant={language === option ? 'default' : 'outline'}
+                className="w-full justify-between"
+                onClick={() => {
+                  void setLanguage(option).then(() => configureSyncChannel())
+                  setLanguageOpen(false)
+                }}
+              >
+                <span>{option === 'en' ? t('common.english') : t('common.spanish')}</span>
+                {language === option && <span aria-hidden>✓</span>}
+              </Button>
+            ))}
+          </div>
         </SheetContent>
       </Sheet>
     </>

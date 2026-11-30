@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { RotateCcw, Search, Tag } from 'lucide-react'
 import { UNTAGGED_TAG, type TagFilter } from '../../domain/selectors'
 import { cn } from '../../lib/cn'
@@ -39,6 +40,7 @@ export function FilterToolbar<S extends string>({
   active: boolean
   trailing?: ReactNode
 }) {
+  const { t } = useTranslation()
   return (
     <div className="sticky top-0 z-30 -mx-4 mb-4 border-b border-border/60 bg-background/95 px-4 pb-3 pt-[max(0.5rem,env(safe-area-inset-top))] backdrop-blur-md">
       <div className="flex items-center gap-2">
@@ -59,12 +61,12 @@ export function FilterToolbar<S extends string>({
             className="inline-flex h-10 shrink-0 items-center gap-1 rounded-md px-2 text-[11px] font-semibold text-muted-foreground transition-colors hover:text-foreground"
           >
             <RotateCcw className="h-3.5 w-3.5" />
-            Limpiar
+            {t('filters.clear')}
           </button>
         )}
       </div>
 
-      <div className="no-scrollbar -mx-1 mt-2 flex gap-2 overflow-x-auto px-1">
+      <div className="-mx-1 mt-2 flex flex-wrap gap-1.5 px-1">
         {statuses.map((filter) => (
           <button
             key={filter.id}
@@ -74,7 +76,7 @@ export function FilterToolbar<S extends string>({
             aria-label={
               filter.count === undefined
                 ? filter.label
-                : `${filter.label}, ${filter.count} tarea${filter.count === 1 ? '' : 's'}`
+                : `${filter.label}, ${t('common.itemCount', { count: filter.count })}`
             }
             className={cn(
               'inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1.5 text-[11px] font-semibold transition-colors',
@@ -110,7 +112,7 @@ export function FilterToolbar<S extends string>({
                 : 'border border-border text-muted-foreground',
             )}
           >
-            Todas
+            {t('filters.all')}
           </button>
           {hasUntagged && (
             <button
@@ -124,7 +126,7 @@ export function FilterToolbar<S extends string>({
               )}
             >
               <Tag className="h-3 w-3" />
-              Sin etiqueta
+              {t('filters.untagged')}
             </button>
           )}
           {tags.map((value) => (

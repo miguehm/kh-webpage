@@ -1,12 +1,16 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ArrowRight, Loader2, LockKeyhole, Server } from 'lucide-react'
 import { useAuthStore } from '../auth/authStore'
+import { useLanguage } from '../i18n'
 import { DEFAULT_BASE_URL } from '../api/config'
 import { Button } from '../components/ui/button'
 import { Input } from '../components/ui/input'
 import { Label } from '../components/ui/label'
 
 export function OnboardingPage() {
+  const { t } = useTranslation()
+  const { language, setLanguage } = useLanguage()
   const {
     baseUrl: storedBaseUrl,
     apiKey: storedApiKey,
@@ -31,6 +35,22 @@ export function OnboardingPage() {
 
   return (
     <main className="pt-safe mx-auto flex min-h-dvh w-full max-w-md flex-col px-5 pb-10">
+      <div className="flex justify-end gap-1 pt-2">
+        {(['en', 'es'] as const).map((option) => (
+          <button
+            key={option}
+            type="button"
+            onClick={() => void setLanguage(option)}
+            className={
+              language === option
+                ? 'rounded-full bg-foreground px-2.5 py-1 text-[10px] font-semibold uppercase text-background'
+                : 'rounded-full border border-border px-2.5 py-1 text-[10px] font-semibold uppercase text-muted-foreground'
+            }
+          >
+            {option === 'en' ? 'EN' : 'ES'}
+          </button>
+        ))}
+      </div>
       <div className="flex flex-1 flex-col justify-center">
         <div className="mb-8">
           <img
@@ -39,16 +59,15 @@ export function OnboardingPage() {
             className="mb-5 h-16 w-16 rounded-[18px] shadow-sm"
           />
           <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-            Tareas y compras
+            {t('onboarding.eyebrow')}
           </p>
           <h1 className="font-display mt-2 text-[3.2rem] leading-[0.9] tracking-tight">
-            Tu lista,
+            {t('onboarding.titleLine1')}
             <br />
-            también sin datos.
+            {t('onboarding.titleLine2')}
           </h1>
           <p className="mt-4 max-w-[34ch] text-sm leading-relaxed text-muted-foreground">
-            Conecta tu servidor hnmd una vez. Después todo se guarda en el
-            teléfono y se sincroniza cuando vuelvas a tener red.
+            {t('onboarding.description')}
           </p>
         </div>
 
@@ -56,7 +75,7 @@ export function OnboardingPage() {
           <div className="space-y-2">
             <Label htmlFor="baseUrl" className="flex items-center gap-2">
               <Server className="h-3.5 w-3.5" />
-              Servidor
+              {t('onboarding.server')}
             </Label>
             <Input
               id="baseUrl"
@@ -72,7 +91,7 @@ export function OnboardingPage() {
           <div className="space-y-2">
             <Label htmlFor="apiKey" className="flex items-center gap-2">
               <LockKeyhole className="h-3.5 w-3.5" />
-              API key
+              {t('onboarding.apiKey')}
             </Label>
             <Input
               id="apiKey"
@@ -80,7 +99,7 @@ export function OnboardingPage() {
               autoComplete="off"
               value={apiKey}
               onChange={(event) => setApiKey(event.target.value)}
-              placeholder="Bearer key de hnmd"
+              placeholder={t('onboarding.apiKeyPlaceholder')}
             />
           </div>
 
@@ -96,12 +115,12 @@ export function OnboardingPage() {
             ) : (
               <ArrowRight className="h-4 w-4" />
             )}
-            Conectar
+            {t('onboarding.connect')}
           </Button>
         </form>
 
         <p className="mt-5 text-center text-[11px] leading-relaxed text-muted-foreground">
-          La clave se guarda solo en este dispositivo. Usa HTTPS.
+          {t('onboarding.footer')}
         </p>
       </div>
     </main>

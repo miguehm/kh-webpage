@@ -1,4 +1,5 @@
 import { Check, Monitor, Moon, Sun } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { useThemeStore, type ThemeMode } from '../../lib/theme'
 import { Button } from '../ui/button'
 import {
@@ -12,15 +13,16 @@ import {
 
 const options: Array<{
   mode: ThemeMode
-  label: string
+  labelKey: string
   icon: typeof Sun
 }> = [
-  { mode: 'system', label: 'Sistema', icon: Monitor },
-  { mode: 'light', label: 'Claro', icon: Sun },
-  { mode: 'dark', label: 'Oscuro', icon: Moon },
+  { mode: 'system', labelKey: 'common.system', icon: Monitor },
+  { mode: 'light', labelKey: 'common.light', icon: Sun },
+  { mode: 'dark', labelKey: 'common.dark', icon: Moon },
 ]
 
 export function ThemeMenu() {
+  const { t } = useTranslation()
   const mode = useThemeStore((state) => state.mode)
   const setMode = useThemeStore((state) => state.setMode)
   const CurrentIcon = options.find((option) => option.mode === mode)?.icon ?? Monitor
@@ -33,15 +35,15 @@ export function ThemeMenu() {
           size="icon-sm"
           variant="ghost"
           className="text-muted-foreground"
-          aria-label="Cambiar tema"
+          aria-label={t('theme.change')}
         >
           <CurrentIcon className="h-4 w-4" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuLabel>Tema</DropdownMenuLabel>
+        <DropdownMenuLabel>{t('common.theme')}</DropdownMenuLabel>
         <DropdownMenuSeparator />
-        {options.map(({ mode: value, label, icon: Icon }) => (
+        {options.map(({ mode: value, labelKey, icon: Icon }) => (
           <DropdownMenuItem
             key={value}
             onSelect={() => setMode(value)}
@@ -49,7 +51,7 @@ export function ThemeMenu() {
           >
             <span className="flex items-center gap-2">
               <Icon className="h-4 w-4 text-muted-foreground" />
-              {label}
+              {t(labelKey)}
             </span>
             {mode === value && <Check className="h-4 w-4 text-primary" />}
           </DropdownMenuItem>
