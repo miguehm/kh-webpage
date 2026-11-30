@@ -84,8 +84,13 @@ export function ShoppingPage() {
     if (detailOpen && detailId && items && !selected) setDetailOpen(false)
   }, [detailOpen, detailId, items, selected])
 
-  const counts = useMemo(() => computeShoppingCounts(items ?? []), [items])
-  const totals = useMemo(() => computeShoppingTotals(items ?? []), [items])
+  const allCounts = useMemo(() => computeShoppingCounts(items ?? []), [items])
+  const filterBase = useMemo(
+    () => filterShopping(items ?? [], { status: 'all', tag, query }),
+    [items, tag, query],
+  )
+  const filterCounts = useMemo(() => computeShoppingCounts(filterBase), [filterBase])
+  const filterTotals = useMemo(() => computeShoppingTotals(filterBase), [filterBase])
   const visible = useMemo(
     () =>
       sortShopping(
@@ -112,7 +117,8 @@ export function ShoppingPage() {
     [items],
   )
 
-  const progress = counts.total > 0 ? (counts.purchased / counts.total) * 100 : 0
+  const progress =
+    filterCounts.total > 0 ? (filterCounts.purchased / filterCounts.total) * 100 : 0
   const statuses = useMemo(
     () => filtersList.map((filter) => ({ id: filter.id, label: t(filter.labelKey) })),
     [t],
@@ -172,7 +178,7 @@ export function ShoppingPage() {
   }
 
   const clearPurchased = () => {
-    if (counts.purchased === 0) return
+    if (allCounts.purchased === 0) return
     if (!window.confirm(t('shopping.confirm.clearPurchased'))) return
     void clearPurchasedLocal().then(() => toast.success(t('shopping.toasts.cleared')))
   }
@@ -181,8 +187,8 @@ export function ShoppingPage() {
     <>
       <PageHeader
         eyebrow={
-          counts.open > 0
-            ? t('shopping.eyebrowOpen', { count: counts.open })
+          filterCounts.open > 0 || query !== '' || tag !== null
+            ? t('shopping.eyebrowOpen', { count: filterCounts.open })
             : t('shopping.allDone')
         }
         title={t('shopping.title')}
@@ -202,21 +208,24 @@ export function ShoppingPage() {
               {t('shopping.summary.estimated')}
             </p>
             <p className="tabular mt-1 text-3xl font-semibold tracking-tight">
-              {formatMXN(totals.open_minor)}
+              {formatMXN(filterTotals.open_minor)}
             </p>
           </div>
           <Badge variant="accent">
-            {t('shopping.summary.progress', { purchased: counts.purchased, total: counts.total })}
+            {t('shopping.summary.progress', {
+              purchased: filterCounts.purchased,
+              total: filterCounts.total,
+            })}
           </Badge>
         </div>
         <Progress value={progress} className="mt-4" />
         <div className="mt-3 flex items-center justify-between text-xs text-muted-foreground">
           <span>
-            {totals.unpriced_open > 0
-              ? t('shopping.summary.unpriced', { count: totals.unpriced_open })
+            {filterTotals.unpriced_open > 0
+              ? t('shopping.summary.unpriced', { count: filterTotals.unpriced_open })
               : t('shopping.summary.allPriced')}
           </span>
-          <span>{t('shopping.summary.total', { amount: formatMXN(totals.total_minor) })}</span>
+          <span>{t('shopping.summary.total', { amount: formatMXN(filterTotals.total_minor) })}</span>
         </div>
       </section>
 

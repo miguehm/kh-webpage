@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   computeShoppingCounts,
+  computeShoppingFilterCounts,
   computeShoppingTotals,
   computeTodoCounts,
   computeTodoFilterCounts,
@@ -62,6 +63,27 @@ describe('selectors', () => {
       open: 0,
       done: 1,
       total: 1,
+    })
+  })
+
+  it('derives shopping counts from the active tag and search', () => {
+    const items = [
+      shopping('a', { tags: ['test'], price_minor: 100 }),
+      shopping('b', { tags: ['test'], purchased: true, price_minor: 200 }),
+      shopping('c', { tags: ['other'], price_minor: 300 }),
+    ]
+    expect(computeShoppingFilterCounts(items, { tag: 'test' })).toMatchObject({
+      open: 1,
+      purchased: 1,
+      total: 2,
+    })
+    expect(computeShoppingFilterCounts(items, { query: 'a' })).toMatchObject({
+      open: 1,
+      total: 1,
+    })
+    expect(computeShoppingFilterCounts(items, { query: 'missing' })).toMatchObject({
+      open: 0,
+      total: 0,
     })
   })
 

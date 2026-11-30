@@ -137,6 +137,15 @@ export function computeShoppingCounts(
   return counts
 }
 
+export function computeShoppingFilterCounts<T extends ShoppingItem>(
+  items: T[],
+  filter: Pick<ShoppingViewFilter, 'tag' | 'query'>,
+  options: { today?: string; dueDays?: number } = {},
+): ShoppingCounts {
+  const base = filterShopping(items, { status: 'all', ...filter })
+  return computeShoppingCounts(base, options)
+}
+
 export function computeShoppingTotals(items: ShoppingItem[]): ShoppingTotals {
   const totals: ShoppingTotals = {
     currency: 'MXN',

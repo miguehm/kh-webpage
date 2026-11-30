@@ -130,7 +130,7 @@ export function TodosPage() {
     <>
       <PageHeader
         eyebrow={
-          filterCounts.open > 0
+          filterCounts.open > 0 || query !== '' || tag !== null
             ? t('todos.eyebrowOpen', { count: filterCounts.open })
             : t('todos.allDone')
         }
