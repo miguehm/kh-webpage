@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { CheckCheck, Plus, ShoppingBasket, SlidersHorizontal, Trash2 } from 'lucide-react'
+import { Plus, ShoppingBasket, SlidersHorizontal, Trash2 } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { FilterToolbar } from '../components/layout/FilterToolbar'
@@ -19,7 +19,6 @@ import {
   clearPurchasedLocal,
   createShoppingLocal,
   deleteShoppingLocal,
-  markShoppingPurchasedLocal,
   toggleShoppingPurchasedLocal,
 } from '../db/shopping'
 import {
@@ -165,17 +164,6 @@ export function ShoppingPage() {
     })
   }
 
-  const buyAll = () => {
-    if (pendingItems.length === 0) return
-    if (!window.confirm(`¿Marcar ${pendingItems.length} ítems como comprados?`)) return
-    void markShoppingPurchasedLocal(
-      pendingItems.map((item) => item.id),
-      true,
-    ).catch((error: unknown) => {
-      toast.error(error instanceof Error ? error.message : 'No se pudo actualizar')
-    })
-  }
-
   const clearPurchased = () => {
     if (counts.purchased === 0) return
     if (!window.confirm('¿Vaciar los ítems comprados?')) return
@@ -188,22 +176,10 @@ export function ShoppingPage() {
         eyebrow={counts.open > 0 ? `${counts.open} pendientes` : 'Al día'}
         title="Compras"
         actions={
-          <>
-            {counts.open > 0 && (
-              <Button
-                size="icon-sm"
-                variant="outline"
-                onClick={buyAll}
-                aria-label="Marcar todo como comprado"
-              >
-                <CheckCheck className="h-4 w-4" />
-              </Button>
-            )}
-            <Button size="sm" variant="outline" onClick={() => openNew()}>
-              <Plus className="h-4 w-4" />
-              Añadir
-            </Button>
-          </>
+          <Button size="sm" variant="outline" onClick={() => openNew()}>
+            <Plus className="h-4 w-4" />
+            Añadir
+          </Button>
         }
       />
       <SyncStatus />

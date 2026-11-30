@@ -58,7 +58,7 @@ Estado: cliente web/PWA y app Android base completados y verificados
 - [x] Alta rápida y editor completo.
 - [x] Cantidad, unidad, precio total en MXN y nota.
 - [x] Agrupación por tag primario (pasillo) y sección de comprados.
-- [x] Marcar comprado, marcar todo, vaciar comprados y deshacer.
+- [x] Marcar comprado, vaciar comprados y deshacer.
 - [x] Totales, progreso y `unpriced_open`.
 
 ### F7 — Ajustes y auth

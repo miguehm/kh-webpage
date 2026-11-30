@@ -168,15 +168,6 @@ export async function toggleShoppingPurchasedLocal(
   return updateShoppingLocal(id, { purchased: !item.purchased })
 }
 
-export async function markShoppingPurchasedLocal(
-  ids: string[],
-  purchased: boolean,
-): Promise<void> {
-  for (const id of ids) {
-    await updateShoppingLocal(id, { purchased })
-  }
-}
-
 export async function deleteShoppingLocal(id: string): Promise<void> {
   await db.transaction('rw', db.shopping, db.outbox, async () => {
     const row = await db.shopping.get(id)
