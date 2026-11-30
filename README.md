@@ -25,16 +25,26 @@ cp .env.example .env
 npm run dev
 ```
 
-La app pide una URL de servidor y una API key de hnmd. Por defecto apunta a
+La app pide una URL de servidor, usuario y contraseña. Por defecto apunta a
 `https://hnmd.miguehm.com/v1`. Para desarrollo local:
 
 ```bash
 # en el repo del backend
-PORT=8982 API_KEYS=testkey DATA_DIR=./data go run ./cmd/server
+HASH=$(printf 'correct horse battery staple\n' | go run ./cmd/server hash-password)
+PORT=8982 \
+AUTH_MODE=dual \
+AUTH_USERNAME=migue \
+AUTH_PASSWORD_HASH="$HASH" \
+JWT_SECRET="$(openssl rand -base64 32)" \
+API_KEYS=testkey \
+DATA_DIR=./data \
+go run ./cmd/server
 
 # en este repo
 VITE_DEFAULT_BASE_URL=http://localhost:8982/v1 npm run dev
 ```
+
+Entra con `migue` / `correct horse battery staple`.
 
 El backend debe permitir el origen `http://localhost:5173` en `CORS_ORIGINS`
 (es uno de los valores por defecto).
@@ -113,7 +123,7 @@ traducción al inglés está registrada como deuda en `PLAN.md`.
 - **Avisos:** en Android se puede activar una notificación silenciosa de baja
   importancia para syncs en segundo plano; está desactivada por defecto.
 
-El contrato se documenta en `openapi.yaml` 1.9.0 del backend. Puntos propios de
+El contrato se documenta en `openapi.yaml` 1.10.0 del backend. Puntos propios de
 la lista de compras:
 
 - Una sola lista global.
@@ -156,10 +166,15 @@ https://localhost,capacitor://localhost
 El APK de debug está listo para instalar con `adb install`. Para release hay
 que crear un keystore y configurar `signingConfigs`; no se incluye ninguno.
 
-La API key se guarda con almacenamiento seguro respaldado por Keystore en
-Android y en `localStorage` en web. `android:allowBackup` está desactivado para
-no copiar credenciales. El plugin de notificaciones locales pide
+El access token vive solo en memoria. El refresh token se guarda con
+almacenamiento seguro respaldado por Keystore en Android y en `localStorage` en
+web; en web caduca a los 7 días. `android:allowBackup` está desactivado para no
+copiar credenciales. El plugin de notificaciones locales pide
 `POST_NOTIFICATIONS` solo cuando se activan los avisos de sync.
+
+La app renueva el access token automáticamente ante `401 token_expired`. Si el
+refresh token se revoca o caduca, vuelve al login. En Ajustes → Dispositivos se
+pueden crear y revocar tokens para el Kindle; el token se muestra una sola vez.
 
 ## Despliegue web
 
@@ -185,6 +200,25 @@ hnmd.miguehm.com {
 Con ese despliegue usa `VITE_DEFAULT_BASE_URL=/v1`. Si la web vive en otro
 dominio, añade ese origen a `CORS_ORIGINS` del backend.
 
+CSP recomendada en producción (no en Vite dev, para no romper HMR):
+
+```text
+default-src 'self';
+script-src 'self';
+style-src 'self' 'unsafe-inline';
+img-src 'self' data:;
+font-src 'self';
+connect-src 'self' https://hnmd.miguehm.com;
+manifest-src 'self';
+worker-src 'self';
+base-uri 'none';
+object-src 'none';
+frame-ancestors 'none';
+```
+
+El refresh token web vive en `localStorage`; la CSP reduce el riesgo de XSS.
+El access token nunca se persiste.
+
 ## Verificación
 
 ```bash
@@ -193,8 +227,9 @@ npm run build
 cd android && ./gradlew assembleDebug
 ```
 
-También se probó el flujo real contra el backend 1.9.0: alta de compras,
-marcado de comprados, alta de tareas, modo offline, reconexión y sincronización.
+También se probó el flujo real contra el backend 1.10.0: login JWT, refresh,
+dispositivos, alta de compras, marcado de comprados, alta de tareas, modo
+offline, reconexión y sincronización.
 
 ## Limitaciones conocidas
 
@@ -206,5 +241,5 @@ marcado de comprados, alta de tareas, modo offline, reconexión y sincronizació
 - El share target web funciona con `?text=`; recibir shares nativos en Android
   requeriría un plugin de intent adicional.
 - La búsqueda no se persiste; solo `status` y `tag`.
-- La API key en web queda en `localStorage`; usa HTTPS, una CSP estricta y no
-  instales scripts de terceros.
+- El refresh token web queda en `localStorage`; usa HTTPS, una CSP estricta y
+  no instales scripts de terceros. El access token nunca se persiste.

@@ -1,7 +1,7 @@
 # Plan de implementación — Kh
 
-Estado: cliente web/PWA y app Android base completados y verificados
-(2026-11-29). Backend de referencia: hnmd 1.9.0.
+Estado: cliente web/PWA y app Android base completados; auth JWT integrada
+(2026-11-30). Backend de referencia: hnmd 1.10.0.
 
 ## Alcance
 
@@ -16,6 +16,7 @@ Estado: cliente web/PWA y app Android base completados y verificados
 ### F0 — Contrato y diseño
 
 - [x] Revisar backend 1.9.0 y congelar el contrato de tareas/compras.
+- [x] Revisar backend 1.10.0 y el contrato de auth (login, refresh, devices).
 - [x] Norte visual “Libreta de mercado” y tokens en `DESIGN.md`.
 - [x] Stack: React + Vite + TypeScript + Tailwind v4 + shadcn/ui.
 
@@ -63,7 +64,7 @@ Estado: cliente web/PWA y app Android base completados y verificados
 
 ### F7 — Ajustes y auth
 
-- [x] Onboarding con URL + API key.
+- [x] Onboarding con URL + usuario/contraseña y sesión JWT.
 - [x] Validación contra `/v1/status`.
 - [x] Sincronización manual, diagnóstico, versión del backend.
 - [x] Exportar copia, borrar datos locales y centro de conflictos.
@@ -79,7 +80,7 @@ Estado: cliente web/PWA y app Android base completados y verificados
 ### F9 — Android
 
 - [x] Capacitor 8, `com.miguehm.kh`, proyecto Android.
-- [x] Almacenamiento seguro de la API key.
+- [x] Almacenamiento seguro del refresh token.
 - [x] Plugin de red y `@capacitor/app` para reanudar.
 - [x] WorkManager best-effort con `@capgo/capacitor-background-task`.
 - [x] Iconos, splash y `allowBackup=false`.
@@ -106,14 +107,24 @@ Estado: cliente web/PWA y app Android base completados y verificados
 - [ ] Traducir `README.md`, `DESIGN.md` y `PLAN.md` a inglés. Mantener español
       como versión secundaria o reemplazar según se decida.
 
+### A4 — Auth JWT
+
+- [x] `auth/config` público y detección de servidor incompatible.
+- [x] Login usuario/contraseña; access en memoria y refresh persistido.
+- [x] Refresh single-flight ante `401 token_expired` y retry único.
+- [x] Migración/limpieza de `kh.apiKey`; datos Dexie intactos.
+- [x] Logout, logout-all y cambio de servidor.
+- [x] Dispositivos: listar, crear token una sola vez, copiar y revocar.
+- [x] i18n en/es y tests de sesión/API.
+
 ### F10 — Verificación
 
-- [x] `npm test` (18 tests; incluye untagged, i18n y formatos).
+- [x] `npm test` (30 tests; incluye auth, untagged, i18n y formatos).
 - [x] `npm run build`.
-- [x] Flujo real contra backend local 1.9.0: alta, compra, tarea, offline,
+- [x] Flujo real contra backend local 1.10.0: login, refresh, alta, compra, tarea, offline,
       reconexión y sincronización.
 - [x] `./gradlew assembleDebug`.
-- [ ] Probar el APK en un dispositivo/emulador físico.
+- [ ] Probar el APK en un dispositivo/emulador físico con login JWT.
 - [ ] Configurar keystore y build de release para distribución.
 - [ ] Probar los avisos silenciosos de Android en dispositivo.
 
