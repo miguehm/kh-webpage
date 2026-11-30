@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { Toaster } from 'sonner'
 import { useAuthStore } from './auth/authStore'
@@ -24,11 +25,20 @@ function Splash() {
 }
 
 export function App() {
+  const { i18n, t } = useTranslation()
   const hydrated = useAuthStore((state) => state.hydrated)
   const apiKey = useAuthStore((state) => state.apiKey)
   const status = useAuthStore((state) => state.status)
   const backend = useAuthStore((state) => state.backend)
   const hydrate = useAuthStore((state) => state.hydrate)
+
+  useEffect(() => {
+    document.documentElement.lang = i18n.language
+    document.title = t('app.title')
+    document
+      .querySelector('meta[name="description"]')
+      ?.setAttribute('content', t('app.description'))
+  }, [i18n.language, t])
 
   useEffect(() => {
     void hydrate()

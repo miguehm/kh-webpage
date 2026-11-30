@@ -8,7 +8,9 @@ import {
 
 describe('money', () => {
   it('formats centavos as MXN', () => {
-    expect(formatMXN(12345)).toContain('123.45')
+    expect(formatMXN(12345, 'en-US')).toContain('MX$')
+    expect(formatMXN(12345, 'en-US')).toContain('123.45')
+    expect(formatMXN(12345, 'es-MX')).not.toContain('MX$')
     expect(formatMXN(0)).toContain('0.00')
     expect(formatMXN(null)).toBe('—')
   })

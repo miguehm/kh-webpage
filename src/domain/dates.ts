@@ -1,5 +1,17 @@
 export const DUE_DATE_LAYOUT = 'YYYY-MM-DD'
 
+export interface DueDateLabels {
+  today: string
+  tomorrow: string
+  yesterday: string
+}
+
+const DEFAULT_LABELS: DueDateLabels = {
+  today: 'Today',
+  tomorrow: 'Tomorrow',
+  yesterday: 'Yesterday',
+}
+
 export function deviceTimeZone(): string {
   try {
     return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
@@ -40,26 +52,34 @@ export function isDueSoon(
   return due >= today && due <= addDaysISO(today, days)
 }
 
-export function formatDueDate(due: string | null | undefined, today = todayISO()): string {
+export function formatDueDate(
+  due: string | null | undefined,
+  locale = 'en-US',
+  labels: DueDateLabels = DEFAULT_LABELS,
+  today = todayISO(),
+): string {
   if (!due) return ''
-  if (due === today) return 'Hoy'
-  if (due === addDaysISO(today, 1)) return 'Mañana'
-  if (due === addDaysISO(today, -1)) return 'Ayer'
+  if (due === today) return labels.today
+  if (due === addDaysISO(today, 1)) return labels.tomorrow
+  if (due === addDaysISO(today, -1)) return labels.yesterday
   const [year, month, day] = due.split('-').map(Number)
   if (!year || !month || !day) return due
   const date = new Date(Date.UTC(year, month - 1, day))
-  return new Intl.DateTimeFormat('es-MX', {
+  return new Intl.DateTimeFormat(locale, {
     day: 'numeric',
     month: 'short',
     timeZone: 'UTC',
   }).format(date)
 }
 
-export function formatDateTime(iso: string | null | undefined): string {
+export function formatDateTime(
+  iso: string | null | undefined,
+  locale = 'en-US',
+): string {
   if (!iso) return ''
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return iso
-  return new Intl.DateTimeFormat('es-MX', {
+  return new Intl.DateTimeFormat(locale, {
     day: 'numeric',
     month: 'short',
     hour: '2-digit',
@@ -67,16 +87,21 @@ export function formatDateTime(iso: string | null | undefined): string {
   }).format(date)
 }
 
-export function formatRelative(iso: string | null | undefined): string {
-  if (!iso) return 'nunca'
+export function formatRelative(
+  iso: string | null | undefined,
+  locale = 'en-US',
+): string {
+  if (!iso) return ''
   const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return 'nunca'
-  const diff = Date.now() - date.getTime()
-  const minutes = Math.floor(diff / 60_000)
-  if (minutes < 1) return 'ahora'
-  if (minutes < 60) return `hace ${minutes} min`
-  const hours = Math.floor(minutes / 60)
-  if (hours < 24) return `hace ${hours} h`
-  const days = Math.floor(hours / 24)
-  return `hace ${days} d`
+  if (Number.isNaN(date.getTime())) return ''
+  const diff = date.getTime() - Date.now()
+  const formatter = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' })
+  const seconds = Math.round(diff / 1000)
+  if (Math.abs(seconds) < 60) return formatter.format(seconds, 'second')
+  const minutes = Math.round(diff / 60_000)
+  if (Math.abs(minutes) < 60) return formatter.format(minutes, 'minute')
+  const hours = Math.round(diff / 3_600_000)
+  if (Math.abs(hours) < 24) return formatter.format(hours, 'hour')
+  const days = Math.round(diff / 86_400_000)
+  return formatter.format(days, 'day')
 }

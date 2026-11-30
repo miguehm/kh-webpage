@@ -1,4 +1,4 @@
-import { addDaysISO, deviceTimeZone, isDueSoon, isOverdue, todayISO } from './dates'
+import { isDueSoon, isOverdue, todayISO } from './dates'
 import type {
   Counts,
   ShoppingCounts,
@@ -257,12 +257,4 @@ export function computeShoppingTagCounts(
     }
   }
   return [...byTag.values()].sort((a, b) => a.tag.localeCompare(b.tag, 'es'))
-}
-
-export function dueDaysLabel(days: number): string {
-  return days === 1 ? '1 día' : `${days} días`
-}
-
-export function nextDueDate(days: number): string {
-  return addDaysISO(todayISO(deviceTimeZone()), days)
 }

@@ -1,27 +1,51 @@
-const mxn = new Intl.NumberFormat('es-MX', {
-  style: 'currency',
-  currency: 'MXN',
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-})
+const mxnFormatters = new Map<string, Intl.NumberFormat>()
+const quantityFormatters = new Map<string, Intl.NumberFormat>()
 
-const quantityFormat = new Intl.NumberFormat('es-MX', {
-  maximumFractionDigits: 3,
-})
-
-export function formatMXN(minor: number | null | undefined): string {
-  if (minor == null || !Number.isFinite(minor)) return '—'
-  return mxn.format(minor / 100)
+function mxnFormatter(locale: string): Intl.NumberFormat {
+  const existing = mxnFormatters.get(locale)
+  if (existing) return existing
+  const formatter = new Intl.NumberFormat(locale, {
+    style: 'currency',
+    currency: 'MXN',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })
+  mxnFormatters.set(locale, formatter)
+  return formatter
 }
 
-export function formatMinorShort(minor: number | null | undefined): string {
-  if (minor == null || !Number.isFinite(minor)) return '—'
-  return `$${quantityFormat.format(minor / 100)}`
+function quantityFormatter(locale: string): Intl.NumberFormat {
+  const existing = quantityFormatters.get(locale)
+  if (existing) return existing
+  const formatter = new Intl.NumberFormat(locale, {
+    maximumFractionDigits: 3,
+  })
+  quantityFormatters.set(locale, formatter)
+  return formatter
 }
 
-export function formatQuantity(quantity: number | null | undefined): string {
+export function formatMXN(
+  minor: number | null | undefined,
+  locale = 'en-US',
+): string {
+  if (minor == null || !Number.isFinite(minor)) return '—'
+  return mxnFormatter(locale).format(minor / 100)
+}
+
+export function formatMinorShort(
+  minor: number | null | undefined,
+  locale = 'en-US',
+): string {
+  if (minor == null || !Number.isFinite(minor)) return '—'
+  return `$${quantityFormatter(locale).format(minor / 100)}`
+}
+
+export function formatQuantity(
+  quantity: number | null | undefined,
+  locale = 'en-US',
+): string {
   if (quantity == null || !Number.isFinite(quantity)) return ''
-  return quantityFormat.format(quantity)
+  return quantityFormatter(locale).format(quantity)
 }
 
 /**
