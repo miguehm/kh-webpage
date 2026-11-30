@@ -7,6 +7,7 @@ import { Input } from '../ui/input'
 export interface FilterOption<S extends string> {
   id: S
   label: string
+  count?: number
 }
 
 export function FilterToolbar<S extends string>({
@@ -69,14 +70,30 @@ export function FilterToolbar<S extends string>({
             key={filter.id}
             type="button"
             onClick={() => onStatus(filter.id)}
+            aria-pressed={status === filter.id}
+            aria-label={
+              filter.count === undefined
+                ? filter.label
+                : `${filter.label}, ${filter.count} tarea${filter.count === 1 ? '' : 's'}`
+            }
             className={cn(
-              'shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors',
+              'inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1.5 text-[11px] font-semibold transition-colors',
               status === filter.id
                 ? 'bg-foreground text-background'
                 : 'border border-border bg-card text-muted-foreground',
             )}
           >
             {filter.label}
+            {filter.count !== undefined && (
+              <span
+                className={cn(
+                  'tabular text-[10px] leading-none',
+                  status === filter.id ? 'opacity-80' : 'opacity-60',
+                )}
+              >
+                {filter.count}
+              </span>
+            )}
           </button>
         ))}
       </div>

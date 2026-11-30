@@ -85,6 +85,18 @@ export function filterTodos<T extends Todo>(todos: T[], filter: TodoViewFilter):
   })
 }
 
+export function computeTodoFilterCounts(
+  todos: Todo[],
+  filter: Pick<TodoViewFilter, 'tag' | 'query' | 'dueDays'>,
+  options: { today?: string; dueDays?: number } = {},
+): Counts {
+  const base = filterTodos(todos, { status: 'all', ...filter })
+  return computeTodoCounts(base, {
+    today: options.today,
+    dueDays: options.dueDays ?? filter.dueDays,
+  })
+}
+
 export function sortTodos<T extends Todo>(todos: T[]): T[] {
   return [...todos].sort((a, b) => {
     if (a.done !== b.done) return a.done ? 1 : -1

@@ -5,7 +5,6 @@ import { toast } from 'sonner'
 import { FilterToolbar } from '../components/layout/FilterToolbar'
 import { PageHeader } from '../components/layout/PageHeader'
 import { SyncStatus } from '../components/layout/SyncStatus'
-import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { EmptyState } from '../components/ui/empty-state'
 import { Skeleton } from '../components/ui/skeleton'
@@ -14,7 +13,7 @@ import { TodoEditorSheet } from '../features/todos/TodoEditorSheet'
 import { TodoRow } from '../features/todos/TodoRow'
 import { useLocalTodos, type TodoView } from '../db/hooks'
 import { createTodoLocal, deleteTodoLocal, toggleTodoDoneLocal } from '../db/todos'
-import { computeTodoCounts, filterTodos, sortTodos } from '../domain/selectors'
+import { computeTodoFilterCounts, filterTodos, sortTodos } from '../domain/selectors'
 import { usePersistedFilters } from '../lib/usePersistedFilters'
 
 type TodoStatus = 'open' | 'done' | 'due_soon' | 'overdue'
@@ -58,7 +57,18 @@ export function TodosPage() {
     if (detailOpen && detailId && todos && !selected) setDetailOpen(false)
   }, [detailOpen, detailId, todos, selected])
 
-  const counts = useMemo(() => computeTodoCounts(todos ?? []), [todos])
+  const filterCounts = useMemo(
+    () => computeTodoFilterCounts(todos ?? [], { tag, query }),
+    [todos, tag, query],
+  )
+  const statuses = useMemo(
+    () =>
+      filtersList.map((filter) => ({
+        ...filter,
+        count: filterCounts[filter.id],
+      })),
+    [filterCounts],
+  )
   const visible = useMemo(
     () =>
       sortTodos(
@@ -116,7 +126,7 @@ export function TodosPage() {
   return (
     <>
       <PageHeader
-        eyebrow={counts.open > 0 ? `${counts.open} abiertas` : 'Todo al día'}
+        eyebrow={filterCounts.open > 0 ? `${filterCounts.open} abiertas` : 'Todo al día'}
         title="Tareas"
         actions={
           <Button size="sm" variant="outline" onClick={openNew}>
@@ -131,7 +141,7 @@ export function TodosPage() {
         search={query}
         onSearch={setQuery}
         searchPlaceholder="Buscar tareas"
-        statuses={filtersList}
+        statuses={statuses}
         status={status}
         onStatus={(next) => setFilters((current) => ({ ...current, status: next }))}
         tags={tags}
@@ -143,11 +153,6 @@ export function TodosPage() {
           setFilters({ status: 'open', tag: null })
           setQuery('')
         }}
-        trailing={
-          <Badge variant={counts.overdue > 0 ? 'destructive' : 'outline'}>
-            {counts.overdue > 0 ? `${counts.overdue} vencidas` : `${counts.done} hechas`}
-          </Badge>
-        }
       />
 
       {todos === undefined ? (

@@ -3,6 +3,7 @@ import {
   computeShoppingCounts,
   computeShoppingTotals,
   computeTodoCounts,
+  computeTodoFilterCounts,
   filterShopping,
   filterTodos,
   groupShoppingByTag,
@@ -47,6 +48,21 @@ describe('selectors', () => {
     expect(counts).toMatchObject({ open: 3, done: 1, total: 4, overdue: 1, due_soon: 2 })
     expect(filterTodos(todos, { status: 'overdue' }).map((t) => t.id)).toEqual(['a'])
     expect(filterTodos(todos, { status: 'due_soon' }).map((t) => t.id)).toEqual(['b', 'c'])
+  })
+
+  it('counts filter chips over the current tag and search, including done tasks', () => {
+    const todos = [
+      todo('a', { tags: ['casa'], due_date: '2026-11-28' }),
+      todo('b', { tags: ['casa'], done: true, title: 'hecha' }),
+      todo('c', { tags: ['trabajo'], due_date: '2026-11-30' }),
+    ]
+    const counts = computeTodoFilterCounts(todos, { tag: 'casa' })
+    expect(counts).toMatchObject({ open: 1, done: 1, total: 2, overdue: 1, due_soon: 0 })
+    expect(computeTodoFilterCounts(todos, { query: 'hecha' })).toMatchObject({
+      open: 0,
+      done: 1,
+      total: 1,
+    })
   })
 
   it('computes shopping counts and MXN totals', () => {
