@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { getStatus } from '../api/client'
 import { DEFAULT_BASE_URL, normalizeBaseUrl, setApiConfig } from '../api/config'
 import { ApiError, errorMessage } from '../api/errors'
+import i18n from '../i18n'
 import {
   clearCredentials,
   readCredentials,
@@ -64,7 +65,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     try {
       await writeCredentials({ baseUrl, apiKey })
     } catch {
-      set({ status: 'error', error: 'No se pudo guardar la clave en este dispositivo' })
+      set({ status: 'error', error: i18n.t('auth.storageFailed') })
       return false
     }
     set({ baseUrl, apiKey, error: null, status: 'checking' })
@@ -74,7 +75,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   validate: async () => {
     const { apiKey } = get()
     if (!apiKey) {
-      set({ status: 'error', error: 'Falta la API key' })
+      set({ status: 'error', error: i18n.t('auth.missingKey') })
       return false
     }
     set({ status: 'checking', error: null })
@@ -100,7 +101,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         set({
           status: 'error',
           offline: false,
-          error: error.code === 'missing_api_key' ? 'Falta la API key' : 'API key inválida',
+          error:
+            error.code === 'missing_api_key'
+              ? i18n.t('auth.missingKey')
+              : i18n.t('auth.invalidKey'),
         })
         return false
       }

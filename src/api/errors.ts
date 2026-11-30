@@ -1,3 +1,5 @@
+import i18n from '../i18n'
+
 export class ApiError extends Error {
   readonly status: number
   readonly code: string
@@ -58,29 +60,9 @@ export class ApiError extends Error {
 
 export function errorMessage(error: unknown): string {
   if (error instanceof ApiError) {
-    switch (error.code) {
-      case 'missing_api_key':
-        return 'Falta la API key'
-      case 'network_error':
-        return 'Sin conexión con el servidor'
-      case 'timeout':
-        return 'El servidor tardó demasiado'
-      case 'unauthorized':
-        return 'API key inválida'
-      case 'forbidden':
-        return 'Las escrituras están deshabilitadas'
-      case 'revision_conflict':
-        return 'El elemento cambió en otro dispositivo'
-      case 'precondition_required':
-        return 'Falta la revisión del elemento'
-      case 'payload_too_large':
-        return 'El texto es demasiado grande'
-      case 'invalid_request':
-        return error.message
-      default:
-        return error.message || 'Error del servidor'
-    }
+    const key = `errors.${error.code}`
+    return i18n.t(key, { defaultValue: i18n.t('errors.unknown') })
   }
   if (error instanceof Error) return error.message
-  return 'Error inesperado'
+  return i18n.t('errors.unknown')
 }

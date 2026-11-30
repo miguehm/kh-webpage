@@ -1,5 +1,6 @@
 import { Capacitor } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
+import i18n from '../i18n'
 
 export const SYNC_NOTIFICATION_KEY = 'kh.notify.sync'
 export const SYNC_CHANNEL_ID = 'kh-sync'
@@ -27,8 +28,8 @@ export async function configureSyncChannel(): Promise<void> {
   try {
     await LocalNotifications.createChannel({
       id: SYNC_CHANNEL_ID,
-      name: 'Sincronización',
-      description: 'Avisos silenciosos de sincronización en segundo plano',
+      name: i18n.t('notifications.channelName'),
+      description: i18n.t('notifications.channelDescription'),
       importance: 2,
       visibility: 1,
       sound: undefined,
@@ -68,8 +69,8 @@ export async function notifyBackgroundSync({
           id: Math.floor(Date.now() % 2147483647),
           title: 'Kh',
           body: failed
-            ? 'No se pudo sincronizar en segundo plano'
-            : `${pushed} cambio${pushed === 1 ? '' : 's'} sincronizado${pushed === 1 ? '' : 's'}`,
+            ? i18n.t('notifications.failed')
+            : i18n.t('notifications.synced', { count: pushed }),
           channelId: SYNC_CHANNEL_ID,
           silent: true,
         },

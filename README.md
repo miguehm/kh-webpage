@@ -84,6 +84,16 @@ Dexie mediante live queries, así que la UI funciona sin red.
 - **Sync silencioso:** la sincronización automática no lanza toasts; solo se
   muestra un indicador compacto si hay pendientes, offline o error.
 
+## Idioma
+
+La interfaz arranca en **inglés**. El español se puede elegir en Onboarding o
+Ajustes y se guarda en `kh.language`. La moneda MXN se formatea como
+`MX$1,234.50` en inglés y `$1,234.50` en español. Las fechas y cantidades usan
+`en-US`/`es-MX` respectivamente.
+
+La documentación (`README.md`, `DESIGN.md`, `PLAN.md`) sigue en español; su
+traducción al inglés está registrada como deuda en `PLAN.md`.
+
 ## Sincronización
 
 - **Pull:** `GET /v1/todos?status=all` y `GET /v1/shopping?status=all` con

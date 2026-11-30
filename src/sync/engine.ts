@@ -349,7 +349,7 @@ export async function syncNow(reason = 'manual'): Promise<SyncOutcome | null> {
   if (!(await isOnline())) {
     setSync({ state: 'offline', error: null })
     await refreshSyncCounts()
-    return { ok: false, reason, pushed: 0, at, error: 'Sin conexión', offline: true }
+    return { ok: false, reason, pushed: 0, at, error: 'offline', offline: true }
   }
 
   syncing = true

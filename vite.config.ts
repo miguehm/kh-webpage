@@ -11,10 +11,10 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icons/icon.svg', 'fonts/InstrumentSerif-Regular.ttf'],
       manifest: {
-        name: 'Kh — Tareas y compras',
+        name: 'Kh — Tasks & shopping',
         short_name: 'Kh',
-        description: 'Tareas y lista de compras offline-first para hnmd.',
-        lang: 'es-MX',
+        description: 'Offline-first tasks and shopping list for hnmd.',
+        lang: 'en',
         categories: ['productivity', 'shopping'],
         theme_color: '#f6f1e7',
         background_color: '#f6f1e7',
@@ -24,14 +24,14 @@ export default defineConfig({
         scope: '/',
         shortcuts: [
           {
-            name: 'Nueva compra',
-            short_name: 'Compra',
+            name: 'New purchase',
+            short_name: 'Purchase',
             url: '/shopping?new=1',
             icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }],
           },
           {
-            name: 'Nueva tarea',
-            short_name: 'Tarea',
+            name: 'New task',
+            short_name: 'Task',
             url: '/todos?new=1',
             icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }],
           },

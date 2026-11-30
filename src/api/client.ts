@@ -13,6 +13,7 @@ import type {
   UpdateShoppingItemInput,
   UpdateTodoInput,
 } from '../domain/types'
+import i18n from '../i18n'
 import { getApiConfig } from './config'
 import { ApiError } from './errors'
 
@@ -61,7 +62,7 @@ function newRequestId(): string {
 async function request<T>(path: string, options: RequestOptions = {}): Promise<ApiResponse<T>> {
   const { baseUrl, apiKey } = getApiConfig()
   if (!apiKey) {
-    throw new ApiError('Falta la API key', { code: 'missing_api_key' })
+    throw new ApiError(i18n.t('auth.missingKey'), { code: 'missing_api_key' })
   }
 
   const controller = new AbortController()
@@ -93,9 +94,9 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<A
     })
   } catch (error) {
     if (controller.signal.aborted) {
-      throw new ApiError('El servidor tardó demasiado', { code: 'timeout' })
+      throw new ApiError(i18n.t('errors.timeout'), { code: 'timeout' })
     }
-    throw new ApiError('Sin conexión con el servidor', { code: 'network_error' })
+    throw new ApiError(i18n.t('errors.network_error'), { code: 'network_error' })
   } finally {
     window.clearTimeout(timeout)
     options.signal?.removeEventListener('abort', onAbort)
@@ -132,7 +133,7 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<A
           retry_after_seconds?: number | null
         }
       | null
-    throw new ApiError(errorBody?.message ?? `Error ${response.status}`, {
+    throw new ApiError(errorBody?.message ?? i18n.t('errors.unknown'), {
       status: response.status,
       code: errorBody?.error ?? 'internal_error',
       field: errorBody?.field,
@@ -205,19 +206,19 @@ export async function listShopping(
 
 export async function getStatus(): Promise<StatusResponse> {
   const result = await request<StatusResponse>('/status')
-  if (!result.data) throw new ApiError('Respuesta de estado vacía')
+  if (!result.data) throw new ApiError(i18n.t('errors.unknown'))
   return result.data
 }
 
 export async function createTodo(input: CreateTodoInput): Promise<Todo> {
   const result = await request<Todo>('/todos/tasks', { method: 'POST', body: input })
-  if (!result.data) throw new ApiError('Respuesta vacía al crear la tarea')
+  if (!result.data) throw new ApiError(i18n.t('errors.unknown'))
   return result.data
 }
 
 export async function getTodo(id: string): Promise<Todo> {
   const result = await request<Todo>(`/todos/tasks/${encodeURIComponent(id)}`)
-  if (!result.data) throw new ApiError('Respuesta vacía al leer la tarea')
+  if (!result.data) throw new ApiError(i18n.t('errors.unknown'))
   return result.data
 }
 
@@ -231,7 +232,7 @@ export async function patchTodo(
     body: patch,
     ifMatch: etag,
   })
-  if (!result.data) throw new ApiError('Respuesta vacía al actualizar la tarea')
+  if (!result.data) throw new ApiError(i18n.t('errors.unknown'))
   return result.data
 }
 
@@ -249,13 +250,13 @@ export async function createShoppingItem(
     method: 'POST',
     body: input,
   })
-  if (!result.data) throw new ApiError('Respuesta vacía al crear el ítem')
+  if (!result.data) throw new ApiError(i18n.t('errors.unknown'))
   return result.data
 }
 
 export async function getShoppingItem(id: string): Promise<ShoppingItem> {
   const result = await request<ShoppingItem>(`/shopping/items/${encodeURIComponent(id)}`)
-  if (!result.data) throw new ApiError('Respuesta vacía al leer el ítem')
+  if (!result.data) throw new ApiError(i18n.t('errors.unknown'))
   return result.data
 }
 
@@ -269,7 +270,7 @@ export async function patchShoppingItem(
     body: patch,
     ifMatch: etag,
   })
-  if (!result.data) throw new ApiError('Respuesta vacía al actualizar el ítem')
+  if (!result.data) throw new ApiError(i18n.t('errors.unknown'))
   return result.data
 }
 
@@ -287,7 +288,7 @@ export async function bulkCreateShopping(
     method: 'POST',
     body: { items },
   })
-  if (!result.data) throw new ApiError('Respuesta vacía al crear los ítems')
+  if (!result.data) throw new ApiError(i18n.t('errors.unknown'))
   return result.data
 }
 
@@ -299,7 +300,7 @@ export async function bulkSetPurchased(
     method: 'PATCH',
     body: { ids, purchased },
   })
-  if (!result.data) throw new ApiError('Respuesta vacía al actualizar los ítems')
+  if (!result.data) throw new ApiError(i18n.t('errors.unknown'))
   return result.data
 }
 
@@ -308,7 +309,7 @@ export async function clearPurchased(before?: string): Promise<ClearPurchasedRes
   const result = await request<ClearPurchasedResponse>(`/shopping/purchased${query}`, {
     method: 'DELETE',
   })
-  if (!result.data) throw new ApiError('Respuesta vacía al vaciar los comprados')
+  if (!result.data) throw new ApiError(i18n.t('errors.unknown'))
   return result.data
 }
 

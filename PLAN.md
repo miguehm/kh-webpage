@@ -94,9 +94,21 @@ Estado: cliente web/PWA y app Android base completados y verificados
 - [x] Sync automático silencioso y aviso Android opcional silencioso.
 - [x] El quick add de Compras transfiere su texto al editor de detalles.
 
+### F12 — i18n
+
+- [x] i18next + react-i18next con inglés por defecto y español seleccionable.
+- [x] Recursos `en`/`es` con paridad de claves y selector en Onboarding/Ajustes.
+- [x] Fechas, moneda y cantidades localizadas (`en-US`/`es-MX`).
+- [x] PWA, HTML y notificaciones Android con defaults en inglés.
+
+## Deuda
+
+- [ ] Traducir `README.md`, `DESIGN.md` y `PLAN.md` a inglés. Mantener español
+      como versión secundaria o reemplazar según se decida.
+
 ### F10 — Verificación
 
-- [x] `npm test` (13 tests; incluye untagged).
+- [x] `npm test` (18 tests; incluye untagged, i18n y formatos).
 - [x] `npm run build`.
 - [x] Flujo real contra backend local 1.9.0: alta, compra, tarea, offline,
       reconexión y sincronización.
