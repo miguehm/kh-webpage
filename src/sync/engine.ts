@@ -13,6 +13,7 @@ import {
   revisionEtag,
 } from '../api/client'
 import { ApiError, errorMessage } from '../api/errors'
+import i18n from '../i18n'
 import { useAuthStore } from '../auth/authStore'
 import { isOnline, onNetworkChange } from '../platform/network'
 import { Capacitor } from '@capacitor/core'
@@ -324,6 +325,7 @@ async function pushOutbox(): Promise<number> {
         continue
       }
       if (error instanceof ApiError && error.isAuth) {
+        useAuthStore.getState().handleAuthLoss(errorMessage(error))
         setSync({ state: 'auth', error: errorMessage(error) })
         throw error
       }
@@ -341,10 +343,11 @@ async function pushOutbox(): Promise<number> {
 export async function syncNow(reason = 'manual'): Promise<SyncOutcome | null> {
   if (syncing) return null
   const at = new Date().toISOString()
-  const { apiKey } = useAuthStore.getState()
-  if (!apiKey) {
-    setSync({ state: 'auth', error: 'Falta la API key' })
-    return { ok: false, reason, pushed: 0, at, error: 'Falta la API key' }
+  const { authEnabled, status } = useAuthStore.getState()
+  if (authEnabled && status !== 'authenticated') {
+    const message = i18n.t('auth.sessionExpired')
+    setSync({ state: 'auth', error: message })
+    return { ok: false, reason, pushed: 0, at, error: message }
   }
   if (!(await isOnline())) {
     setSync({ state: 'offline', error: null })
@@ -366,6 +369,7 @@ export async function syncNow(reason = 'manual'): Promise<SyncOutcome | null> {
   } catch (error) {
     let offline = false
     if (error instanceof ApiError && error.isAuth) {
+      useAuthStore.getState().handleAuthLoss(errorMessage(error))
       setSync({ state: 'auth', error: errorMessage(error) })
     } else if (error instanceof ApiError && error.isOffline) {
       offline = true

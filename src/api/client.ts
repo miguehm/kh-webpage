@@ -14,32 +14,11 @@ import type {
   UpdateTodoInput,
 } from '../domain/types'
 import i18n from '../i18n'
-import { getApiConfig } from './config'
+import { optionalAuthRequest } from '../auth/session'
 import { ApiError } from './errors'
+import type { ListResult } from './http'
 
-export interface ApiResponse<T> {
-  data: T | null
-  notModified: boolean
-  etag: string | null
-  lastModified: string | null
-  requestId: string | null
-}
-
-export interface ListResult<T> {
-  data: T | null
-  notModified: boolean
-  etag: string | null
-  lastModified: string | null
-}
-
-interface RequestOptions {
-  method?: string
-  body?: unknown
-  etag?: string | null
-  ifMatch?: string | null
-  timeoutMs?: number
-  signal?: AbortSignal
-}
+export type { ApiResponse, ListResult } from './http'
 
 function buildQuery(params: Record<string, string | number | null | undefined>): string {
   const query = new URLSearchParams()
@@ -49,109 +28,6 @@ function buildQuery(params: Record<string, string | number | null | undefined>):
   }
   const serialized = query.toString()
   return serialized ? `?${serialized}` : ''
-}
-
-function newRequestId(): string {
-  try {
-    return crypto.randomUUID()
-  } catch {
-    return `kh-${Math.random().toString(36).slice(2, 14)}`
-  }
-}
-
-async function request<T>(path: string, options: RequestOptions = {}): Promise<ApiResponse<T>> {
-  const { baseUrl, apiKey } = getApiConfig()
-  if (!apiKey) {
-    throw new ApiError(i18n.t('auth.missingKey'), { code: 'missing_api_key' })
-  }
-
-  const controller = new AbortController()
-  const timeout = window.setTimeout(
-    () => controller.abort(),
-    options.timeoutMs ?? 15_000,
-  )
-  const onAbort = () => controller.abort()
-  options.signal?.addEventListener('abort', onAbort, { once: true })
-
-  const headers: Record<string, string> = {
-    Accept: 'application/json',
-    Authorization: `Bearer ${apiKey}`,
-    'X-Request-ID': newRequestId(),
-  }
-  if (options.body !== undefined) {
-    headers['Content-Type'] = 'application/json'
-  }
-  if (options.etag) headers['If-None-Match'] = options.etag
-  if (options.ifMatch) headers['If-Match'] = options.ifMatch
-
-  let response: Response
-  try {
-    response = await fetch(`${baseUrl}${path}`, {
-      method: options.method ?? 'GET',
-      headers,
-      body: options.body === undefined ? undefined : JSON.stringify(options.body),
-      signal: controller.signal,
-    })
-  } catch (error) {
-    if (controller.signal.aborted) {
-      throw new ApiError(i18n.t('errors.timeout'), { code: 'timeout' })
-    }
-    throw new ApiError(i18n.t('errors.network_error'), { code: 'network_error' })
-  } finally {
-    window.clearTimeout(timeout)
-    options.signal?.removeEventListener('abort', onAbort)
-  }
-
-  const etag = response.headers.get('ETag')
-  const lastModified = response.headers.get('Last-Modified')
-  const requestId = response.headers.get('X-Request-ID')
-
-  if (response.status === 304) {
-    return { data: null, notModified: true, etag, lastModified, requestId }
-  }
-
-  const text = await response.text()
-  let body: unknown = null
-  if (text) {
-    try {
-      body = JSON.parse(text)
-    } catch {
-      body = null
-    }
-  }
-
-  if (!response.ok) {
-    const errorBody = body as
-      | {
-          error?: string
-          message?: string
-          field?: string | null
-          item_id?: string | null
-          task_id?: string | null
-          shopping_item_id?: string | null
-          current_revision?: number | null
-          retry_after_seconds?: number | null
-        }
-      | null
-    throw new ApiError(errorBody?.message ?? i18n.t('errors.unknown'), {
-      status: response.status,
-      code: errorBody?.error ?? 'internal_error',
-      field: errorBody?.field,
-      itemId: errorBody?.item_id,
-      taskId: errorBody?.task_id,
-      shoppingItemId: errorBody?.shopping_item_id,
-      currentRevision: errorBody?.current_revision,
-      retryAfterSeconds: errorBody?.retry_after_seconds,
-    })
-  }
-
-  return {
-    data: (body as T) ?? null,
-    notModified: false,
-    etag,
-    lastModified,
-    requestId,
-  }
 }
 
 export interface ListParams {
@@ -173,7 +49,7 @@ export async function listTodos(params: ListParams = {}): Promise<ListResult<Tod
     due_days: params.dueDays,
     tz: params.tz ?? deviceTimeZone(),
   })
-  const result = await request<TodoIndexResponse>(`/todos${query}`, { etag: params.etag })
+  const result = await optionalAuthRequest<TodoIndexResponse>(`/todos${query}`, { etag: params.etag })
   return {
     data: result.data,
     notModified: result.notModified,
@@ -193,7 +69,7 @@ export async function listShopping(
     due_days: params.dueDays,
     tz: params.tz ?? deviceTimeZone(),
   })
-  const result = await request<ShoppingIndexResponse>(`/shopping${query}`, {
+  const result = await optionalAuthRequest<ShoppingIndexResponse>(`/shopping${query}`, {
     etag: params.etag,
   })
   return {
@@ -205,19 +81,19 @@ export async function listShopping(
 }
 
 export async function getStatus(): Promise<StatusResponse> {
-  const result = await request<StatusResponse>('/status')
+  const result = await optionalAuthRequest<StatusResponse>('/status')
   if (!result.data) throw new ApiError(i18n.t('errors.unknown'))
   return result.data
 }
 
 export async function createTodo(input: CreateTodoInput): Promise<Todo> {
-  const result = await request<Todo>('/todos/tasks', { method: 'POST', body: input })
+  const result = await optionalAuthRequest<Todo>('/todos/tasks', { method: 'POST', body: input })
   if (!result.data) throw new ApiError(i18n.t('errors.unknown'))
   return result.data
 }
 
 export async function getTodo(id: string): Promise<Todo> {
-  const result = await request<Todo>(`/todos/tasks/${encodeURIComponent(id)}`)
+  const result = await optionalAuthRequest<Todo>(`/todos/tasks/${encodeURIComponent(id)}`)
   if (!result.data) throw new ApiError(i18n.t('errors.unknown'))
   return result.data
 }
@@ -227,7 +103,7 @@ export async function patchTodo(
   patch: UpdateTodoInput,
   etag: string,
 ): Promise<Todo> {
-  const result = await request<Todo>(`/todos/tasks/${encodeURIComponent(id)}`, {
+  const result = await optionalAuthRequest<Todo>(`/todos/tasks/${encodeURIComponent(id)}`, {
     method: 'PATCH',
     body: patch,
     ifMatch: etag,
@@ -237,7 +113,7 @@ export async function patchTodo(
 }
 
 export async function deleteTodo(id: string, etag: string): Promise<void> {
-  await request<null>(`/todos/tasks/${encodeURIComponent(id)}`, {
+  await optionalAuthRequest<null>(`/todos/tasks/${encodeURIComponent(id)}`, {
     method: 'DELETE',
     ifMatch: etag,
   })
@@ -246,7 +122,7 @@ export async function deleteTodo(id: string, etag: string): Promise<void> {
 export async function createShoppingItem(
   input: CreateShoppingItemInput,
 ): Promise<ShoppingItem> {
-  const result = await request<ShoppingItem>('/shopping/items', {
+  const result = await optionalAuthRequest<ShoppingItem>('/shopping/items', {
     method: 'POST',
     body: input,
   })
@@ -255,7 +131,7 @@ export async function createShoppingItem(
 }
 
 export async function getShoppingItem(id: string): Promise<ShoppingItem> {
-  const result = await request<ShoppingItem>(`/shopping/items/${encodeURIComponent(id)}`)
+  const result = await optionalAuthRequest<ShoppingItem>(`/shopping/items/${encodeURIComponent(id)}`)
   if (!result.data) throw new ApiError(i18n.t('errors.unknown'))
   return result.data
 }
@@ -265,7 +141,7 @@ export async function patchShoppingItem(
   patch: UpdateShoppingItemInput,
   etag: string,
 ): Promise<ShoppingItem> {
-  const result = await request<ShoppingItem>(`/shopping/items/${encodeURIComponent(id)}`, {
+  const result = await optionalAuthRequest<ShoppingItem>(`/shopping/items/${encodeURIComponent(id)}`, {
     method: 'PATCH',
     body: patch,
     ifMatch: etag,
@@ -275,7 +151,7 @@ export async function patchShoppingItem(
 }
 
 export async function deleteShoppingItem(id: string, etag: string): Promise<void> {
-  await request<null>(`/shopping/items/${encodeURIComponent(id)}`, {
+  await optionalAuthRequest<null>(`/shopping/items/${encodeURIComponent(id)}`, {
     method: 'DELETE',
     ifMatch: etag,
   })
@@ -284,7 +160,7 @@ export async function deleteShoppingItem(id: string, etag: string): Promise<void
 export async function bulkCreateShopping(
   items: CreateShoppingItemInput[],
 ): Promise<BulkCreateShoppingResponse> {
-  const result = await request<BulkCreateShoppingResponse>('/shopping/items/bulk', {
+  const result = await optionalAuthRequest<BulkCreateShoppingResponse>('/shopping/items/bulk', {
     method: 'POST',
     body: { items },
   })
@@ -296,7 +172,7 @@ export async function bulkSetPurchased(
   ids: string[],
   purchased: boolean,
 ): Promise<BulkPurchasedResponse> {
-  const result = await request<BulkPurchasedResponse>('/shopping/items/bulk', {
+  const result = await optionalAuthRequest<BulkPurchasedResponse>('/shopping/items/bulk', {
     method: 'PATCH',
     body: { ids, purchased },
   })
@@ -306,7 +182,7 @@ export async function bulkSetPurchased(
 
 export async function clearPurchased(before?: string): Promise<ClearPurchasedResponse> {
   const query = buildQuery({ before })
-  const result = await request<ClearPurchasedResponse>(`/shopping/purchased${query}`, {
+  const result = await optionalAuthRequest<ClearPurchasedResponse>(`/shopping/purchased${query}`, {
     method: 'DELETE',
   })
   if (!result.data) throw new ApiError(i18n.t('errors.unknown'))

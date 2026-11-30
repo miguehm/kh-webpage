@@ -40,7 +40,15 @@ export class ApiError extends Error {
   }
 
   get isAuth(): boolean {
-    return this.status === 401 || this.status === 403 || this.code === 'missing_api_key'
+    return (
+      this.status === 401 ||
+      this.status === 403 ||
+      this.code === 'missing_api_key' ||
+      this.code === 'missing_token' ||
+      this.code === 'token_expired' ||
+      this.code === 'invalid_token' ||
+      this.code === 'invalid_credentials'
+    )
   }
 
   get isConflict(): boolean {

@@ -4,7 +4,7 @@ export const DEFAULT_BASE_URL =
 
 export interface ApiConfig {
   baseUrl: string
-  apiKey: string
+  accessToken: string
   deviceId: string
 }
 
@@ -41,7 +41,7 @@ export function normalizeBaseUrl(input: string): string {
 
 let config: ApiConfig = {
   baseUrl: DEFAULT_BASE_URL,
-  apiKey: '',
+  accessToken: '',
   deviceId: readDeviceId(),
 }
 
@@ -59,4 +59,12 @@ export function setApiConfig(patch: Partial<ApiConfig>): ApiConfig {
         : config.baseUrl,
   }
   return config
+}
+
+export function getAccessToken(): string {
+  return config.accessToken
+}
+
+export function setAccessToken(token: string): void {
+  config = { ...config, accessToken: token }
 }

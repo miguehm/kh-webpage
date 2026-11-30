@@ -139,6 +139,70 @@ export interface ErrorResponse {
   current_revision?: number | null
 }
 
+export interface AuthConfigResponse {
+  auth_enabled: boolean
+  methods: string[]
+  device_tokens: boolean
+  access_ttl_seconds?: number
+  refresh_ttl_seconds?: number
+  web_refresh_ttl_seconds?: number
+  device_ttl_seconds?: number
+}
+
+export interface AuthUser {
+  username: string
+}
+
+export interface LoginResponse {
+  access_token: string
+  token_type: string
+  expires_in: number
+  refresh_token?: string
+  refresh_expires_in?: number
+  device_token?: boolean
+  device_id?: string
+  user?: AuthUser
+}
+
+export interface RefreshResponse {
+  access_token: string
+  token_type: string
+  expires_in: number
+  refresh_token: string
+  refresh_expires_in: number
+  user?: AuthUser
+}
+
+export interface MeResponse {
+  username: string
+  token_use: 'access' | 'device'
+  session_id: string
+  expires_at: string
+}
+
+export interface DeviceSession {
+  id: string
+  name: string
+  kind: 'refresh' | 'device'
+  client?: string | null
+  created_at: string
+  last_used_at?: string | null
+  expires_at: string
+  current: boolean
+}
+
+export interface DeviceListResponse {
+  devices: DeviceSession[]
+}
+
+export interface DeviceTokenResponse {
+  device_id: string
+  access_token: string
+  token_type: string
+  expires_in: number
+  created_at: string
+}
+
 export interface CreateTodoInput {
   id?: string
   text: string

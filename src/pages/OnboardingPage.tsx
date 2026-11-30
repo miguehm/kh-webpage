@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ArrowRight, Loader2, LockKeyhole, Server } from 'lucide-react'
+import { ArrowRight, Loader2, LockKeyhole, Server, UserRound } from 'lucide-react'
 import { useAuthStore } from '../auth/authStore'
 import { useLanguage } from '../i18n'
 import { DEFAULT_BASE_URL } from '../api/config'
@@ -13,21 +13,21 @@ export function OnboardingPage() {
   const { language, setLanguage } = useLanguage()
   const {
     baseUrl: storedBaseUrl,
-    apiKey: storedApiKey,
     status,
     error,
-    save,
+    login,
   } = useAuthStore()
   const [baseUrl, setBaseUrl] = useState(storedBaseUrl || DEFAULT_BASE_URL)
-  const [apiKey, setApiKey] = useState(storedApiKey)
+  const [username, setUsername] = useState('')
+  const [password, setPassword] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault()
-    if (!apiKey.trim()) return
+    if (!username.trim() || !password) return
     setSubmitting(true)
     try {
-      await save(baseUrl, apiKey)
+      await login(baseUrl, username, password)
     } finally {
       setSubmitting(false)
     }
@@ -89,17 +89,33 @@ export function OnboardingPage() {
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="apiKey" className="flex items-center gap-2">
-              <LockKeyhole className="h-3.5 w-3.5" />
-              {t('onboarding.apiKey')}
+            <Label htmlFor="username" className="flex items-center gap-2">
+              <UserRound className="h-3.5 w-3.5" />
+              {t('onboarding.username')}
             </Label>
             <Input
-              id="apiKey"
+              id="username"
+              autoCapitalize="none"
+              autoCorrect="off"
+              autoComplete="username"
+              spellCheck={false}
+              value={username}
+              onChange={(event) => setUsername(event.target.value)}
+              placeholder={t('onboarding.usernamePlaceholder')}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="password" className="flex items-center gap-2">
+              <LockKeyhole className="h-3.5 w-3.5" />
+              {t('onboarding.password')}
+            </Label>
+            <Input
+              id="password"
               type="password"
-              autoComplete="off"
-              value={apiKey}
-              onChange={(event) => setApiKey(event.target.value)}
-              placeholder={t('onboarding.apiKeyPlaceholder')}
+              autoComplete="current-password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              placeholder={t('onboarding.passwordPlaceholder')}
             />
           </div>
 
@@ -109,7 +125,12 @@ export function OnboardingPage() {
             </p>
           )}
 
-          <Button type="submit" size="lg" className="w-full" disabled={submitting}>
+          <Button
+            type="submit"
+            size="lg"
+            className="w-full"
+            disabled={submitting || status === 'checking' || !username.trim() || !password}
+          >
             {submitting || status === 'checking' ? (
               <Loader2 className="h-4 w-4 animate-spin" />
             ) : (

@@ -27,9 +27,9 @@ function Splash() {
 export function App() {
   const { i18n, t } = useTranslation()
   const hydrated = useAuthStore((state) => state.hydrated)
-  const apiKey = useAuthStore((state) => state.apiKey)
+  const authEnabled = useAuthStore((state) => state.authEnabled)
   const status = useAuthStore((state) => state.status)
-  const backend = useAuthStore((state) => state.backend)
+  const offline = useAuthStore((state) => state.offline)
   const hydrate = useAuthStore((state) => state.hydrate)
 
   useEffect(() => {
@@ -48,13 +48,13 @@ export function App() {
   }, [hydrate])
 
   useEffect(() => {
-    if (!apiKey) return
+    if (!authEnabled || status !== 'authenticated') return
     return startSync()
-  }, [apiKey])
+  }, [authEnabled, status])
 
   if (!hydrated) return <Splash />
 
-  if (!apiKey || (status === 'error' && !backend)) {
+  if (authEnabled && status !== 'authenticated' && !offline) {
     return (
       <>
         <OnboardingPage />

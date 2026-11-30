@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -7,18 +7,22 @@ import {
   Bell,
   ChevronRight,
   Cloud,
-  Database,
+  Copy,
   Download,
-  KeyRound,
   Languages,
+  LogOut,
   Monitor,
   Moon,
+  Plus,
   RefreshCw,
+  Smartphone,
   Sun,
   Trash2,
+  UserRound,
 } from 'lucide-react'
 import { Capacitor } from '@capacitor/core'
 import { toast } from 'sonner'
+import { createDevice, listDevices, revokeDevice } from '../api/auth'
 import { useAuthStore } from '../auth/authStore'
 import { PageHeader } from '../components/layout/PageHeader'
 import { SyncStatus } from '../components/layout/SyncStatus'
@@ -29,7 +33,6 @@ import { Label } from '../components/ui/label'
 import { Separator } from '../components/ui/separator'
 import {
   Sheet,
-  SheetClose,
   SheetContent,
   SheetDescription,
   SheetFooter,
@@ -37,6 +40,7 @@ import {
   SheetTitle,
 } from '../components/ui/sheet'
 import { db } from '../db/db'
+import type { DeviceSession } from '../domain/types'
 import { syncNow } from '../sync/engine'
 import { useSyncStore } from '../sync/status'
 import { useConflictCount, usePendingCount } from '../sync/useSync'
@@ -93,20 +97,26 @@ export function SettingsPage() {
   const conflicts = useConflictCount()
   const themeMode = useThemeStore((state) => state.mode)
   const cycleTheme = useThemeStore((state) => state.cycleMode)
-  const [credentialsOpen, setCredentialsOpen] = useState(false)
+  const [accountOpen, setAccountOpen] = useState(false)
+  const [devicesOpen, setDevicesOpen] = useState(false)
   const [conflictsOpen, setConflictsOpen] = useState(false)
   const [languageOpen, setLanguageOpen] = useState(false)
   const [baseUrl, setBaseUrl] = useState(auth.baseUrl)
-  const [apiKey, setApiKey] = useState(auth.apiKey)
   const [saving, setSaving] = useState(false)
   const [syncing, setSyncing] = useState(false)
   const [syncNotifications, setSyncNotifications] = useState(() => syncNotificationsEnabled())
+  const [devices, setDevices] = useState<DeviceSession[]>([])
+  const [devicesLoading, setDevicesLoading] = useState(false)
+  const [deviceError, setDeviceError] = useState<string | null>(null)
+  const [deviceName, setDeviceName] = useState('kindle-casa')
+  const [createdToken, setCreatedToken] = useState<string | null>(null)
+  const [creatingDevice, setCreatingDevice] = useState(false)
+  const [revokingDevice, setRevokingDevice] = useState<string | null>(null)
   const native = Capacitor.isNativePlatform()
 
   useEffect(() => {
     setBaseUrl(auth.baseUrl)
-    setApiKey(auth.apiKey)
-  }, [auth.baseUrl, auth.apiKey])
+  }, [auth.baseUrl])
 
   const conflictRows = useLiveQuery(
     () => db.conflicts.orderBy('id').reverse().limit(50).toArray(),
@@ -114,25 +124,113 @@ export function SettingsPage() {
     [],
   )
 
-  const maskedKey = useMemo(() => {
-    if (!auth.apiKey) return t('settings.notConfigured')
-    return `${auth.apiKey.slice(0, 3)}••••${auth.apiKey.slice(-3)}`
-  }, [auth.apiKey, t])
-
-  const saveCredentials = async (event: React.FormEvent) => {
+  const saveServer = async (event: React.FormEvent) => {
     event.preventDefault()
+    if (baseUrl.trim() === auth.baseUrl) {
+      setAccountOpen(false)
+      return
+    }
     setSaving(true)
     try {
-      const ok = await auth.save(baseUrl, apiKey)
-      if (ok) {
-        toast.success(t('settings.toasts.validated'))
-        setCredentialsOpen(false)
-      } else {
+      await auth.changeBaseUrl(baseUrl)
+      setAccountOpen(false)
+      if (useAuthStore.getState().status === 'error') {
         toast.error(useAuthStore.getState().error ?? t('settings.toasts.validationFailed'))
       }
     } finally {
       setSaving(false)
     }
+  }
+
+  const loadDevices = async () => {
+    setDevicesLoading(true)
+    setDeviceError(null)
+    try {
+      const result = await listDevices()
+      setDevices(result.devices)
+    } catch (error) {
+      setDeviceError(error instanceof Error ? error.message : t('settings.devices.loadFailed'))
+    } finally {
+      setDevicesLoading(false)
+    }
+  }
+
+  const openDevices = () => {
+    setDevicesOpen(true)
+    setCreatedToken(null)
+    setDeviceError(null)
+    setDeviceName('kindle-casa')
+    void loadDevices()
+  }
+
+  const createDeviceToken = async () => {
+    const name = deviceName.trim()
+    if (!name) return
+    setCreatingDevice(true)
+    setDeviceError(null)
+    try {
+      const result = await createDevice(name, 'kindle')
+      setCreatedToken(result.access_token)
+      toast.success(t('settings.devices.created'))
+      await loadDevices()
+    } catch (error) {
+      setDeviceError(error instanceof Error ? error.message : t('settings.devices.createFailed'))
+    } finally {
+      setCreatingDevice(false)
+    }
+  }
+
+  const copyCreatedToken = async () => {
+    if (!createdToken) return
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(createdToken)
+      } else {
+        const area = document.createElement('textarea')
+        area.value = createdToken
+        area.style.position = 'fixed'
+        area.style.opacity = '0'
+        document.body.appendChild(area)
+        area.focus()
+        area.select()
+        const copied = document.execCommand('copy')
+        document.body.removeChild(area)
+        if (!copied) throw new Error('copy failed')
+      }
+      toast.success(t('settings.devices.copied'))
+    } catch {
+      toast.error(t('settings.devices.copyFailed'))
+    }
+  }
+
+  const revokeSession = async (session: DeviceSession) => {
+    setRevokingDevice(session.id)
+    setDeviceError(null)
+    try {
+      await revokeDevice(session.id)
+      if (session.current) {
+        await auth.logout()
+        setDevicesOpen(false)
+        return
+      }
+      await loadDevices()
+      toast.success(t('settings.devices.revoked'))
+    } catch (error) {
+      setDeviceError(error instanceof Error ? error.message : t('settings.devices.revokeFailed'))
+    } finally {
+      setRevokingDevice(null)
+    }
+  }
+
+  const logout = async () => {
+    await auth.logout()
+    setAccountOpen(false)
+  }
+
+  const logoutAll = async () => {
+    await auth.logoutAll()
+    setAccountOpen(false)
+    setDevicesOpen(false)
   }
 
   const toggleSyncNotifications = async () => {
@@ -209,22 +307,36 @@ export function SettingsPage() {
           title={t('settings.server')}
           description={auth.baseUrl.replace(/^https?:\/\//, '')}
           value={
-            auth.status === 'ready'
+            auth.status === 'authenticated'
               ? auth.offline
                 ? t('common.offline')
                 : t('common.connected')
               : '—'
           }
-          onClick={() => setCredentialsOpen(true)}
+          onClick={() => setAccountOpen(true)}
         />
-        <Separator />
-        <SettingsRow
-          icon={<KeyRound className="h-4 w-4" />}
-          title={t('settings.apiKey')}
-          description={t('settings.storedOnDevice')}
-          value={maskedKey}
-          onClick={() => setCredentialsOpen(true)}
-        />
+        {auth.authEnabled && (
+          <>
+            <Separator />
+            <SettingsRow
+              icon={<UserRound className="h-4 w-4" />}
+              title={t('settings.account')}
+              description={auth.username || t('settings.notSignedIn')}
+              onClick={() => setAccountOpen(true)}
+            />
+            {auth.deviceTokens && (
+              <>
+                <Separator />
+                <SettingsRow
+                  icon={<Smartphone className="h-4 w-4" />}
+                  title={t('settings.devices.title')}
+                  description={t('settings.devices.description')}
+                  onClick={openDevices}
+                />
+              </>
+            )}
+          </>
+        )}
         <Separator />
         <SettingsRow
           icon={<RefreshCw className="h-4 w-4" />}
@@ -336,13 +448,13 @@ export function SettingsPage() {
         </button>
       </div>
 
-      <Sheet open={credentialsOpen} onOpenChange={setCredentialsOpen}>
+      <Sheet open={accountOpen} onOpenChange={setAccountOpen}>
         <SheetContent>
           <SheetHeader>
-            <SheetTitle>{t('settings.credentials.title')}</SheetTitle>
-            <SheetDescription>{t('settings.credentials.description')}</SheetDescription>
+            <SheetTitle>{t('settings.account')}</SheetTitle>
+            <SheetDescription>{t('settings.accountDescription')}</SheetDescription>
           </SheetHeader>
-          <form onSubmit={saveCredentials} className="space-y-4">
+          <form onSubmit={saveServer} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="settings-base">{t('settings.credentials.server')}</Label>
               <Input
@@ -354,32 +466,131 @@ export function SettingsPage() {
                 onChange={(event) => setBaseUrl(event.target.value)}
               />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="settings-key">{t('settings.credentials.apiKey')}</Label>
-              <Input
-                id="settings-key"
-                type="password"
-                autoComplete="off"
-                value={apiKey}
-                onChange={(event) => setApiKey(event.target.value)}
-              />
-            </div>
+            {auth.username && (
+              <p className="rounded-lg border border-border bg-secondary/40 px-3 py-2 text-xs text-muted-foreground">
+                {t('settings.signedInAs', { username: auth.username })}
+              </p>
+            )}
             {auth.error && (
               <p className="rounded-lg border border-destructive/25 bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive">
                 {auth.error}
               </p>
             )}
             <SheetFooter>
-              <SheetClose asChild>
-                <Button type="button" variant="outline">
-                  {t('settings.credentials.cancel')}
-                </Button>
-              </SheetClose>
-              <Button type="submit" disabled={saving || !apiKey.trim()}>
+              <Button type="button" variant="outline" onClick={() => void logout()}>
+                <LogOut className="h-4 w-4" />
+                {t('settings.logout')}
+              </Button>
+              <Button type="submit" disabled={saving}>
                 {saving ? t('settings.credentials.saving') : t('settings.credentials.save')}
               </Button>
             </SheetFooter>
           </form>
+          <div className="mt-5 border-t border-border pt-4">
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full justify-start text-destructive"
+              onClick={() => void logoutAll()}
+            >
+              <LogOut className="h-4 w-4" />
+              {t('settings.logoutAll')}
+            </Button>
+          </div>
+        </SheetContent>
+      </Sheet>
+
+      <Sheet open={devicesOpen} onOpenChange={setDevicesOpen}>
+        <SheetContent>
+          <SheetHeader>
+            <SheetTitle>{t('settings.devices.title')}</SheetTitle>
+            <SheetDescription>{t('settings.devices.description')}</SheetDescription>
+          </SheetHeader>
+
+          <div className="space-y-2">
+            <Label htmlFor="device-name">{t('settings.devices.name')}</Label>
+            <div className="flex gap-2">
+              <Input
+                id="device-name"
+                value={deviceName}
+                onChange={(event) => setDeviceName(event.target.value)}
+                placeholder="kindle-casa"
+              />
+              <Button
+                type="button"
+                onClick={() => void createDeviceToken()}
+                disabled={creatingDevice || !deviceName.trim()}
+              >
+                <Plus className="h-4 w-4" />
+                {t('settings.devices.create')}
+              </Button>
+            </div>
+          </div>
+
+          {deviceError && (
+            <p className="mt-3 rounded-lg border border-destructive/25 bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive">
+              {deviceError}
+            </p>
+          )}
+
+          {createdToken && (
+            <div className="mt-4 rounded-lg border border-border bg-secondary/40 p-3">
+              <p className="text-xs font-semibold">{t('settings.devices.tokenTitle')}</p>
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                {t('settings.devices.tokenOnce')}
+              </p>
+              <div className="mt-2 flex gap-2">
+                <Input readOnly value={createdToken} className="font-mono text-[10px]" />
+                <Button type="button" variant="outline" size="icon" onClick={() => void copyCreatedToken()}>
+                  <Copy className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+          )}
+
+          <Separator className="my-4" />
+
+          {devicesLoading ? (
+            <p className="py-6 text-center text-sm text-muted-foreground">
+              {t('settings.devices.loading')}
+            </p>
+          ) : devices.length === 0 ? (
+            <p className="rounded-lg border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">
+              {t('settings.devices.empty')}
+            </p>
+          ) : (
+            <div className="space-y-2">
+              {devices.map((session) => (
+                <div
+                  key={session.id}
+                  className="rounded-lg border border-border bg-card px-3 py-2.5"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="truncate text-xs font-semibold">{session.name}</span>
+                        <Badge variant="outline">{session.kind}</Badge>
+                        {session.current && <Badge>{t('settings.devices.current')}</Badge>}
+                      </div>
+                      <p className="mt-1 text-[11px] text-muted-foreground">
+                        {session.client ?? '—'} · {formatDateTime(session.expires_at)}
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      disabled={revokingDevice === session.id}
+                      onClick={() => void revokeSession(session)}
+                      title={t('settings.devices.revoke')}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </SheetContent>
       </Sheet>
 
