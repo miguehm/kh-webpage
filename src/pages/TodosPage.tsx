@@ -14,7 +14,12 @@ import { TodoEditorSheet } from '../features/todos/TodoEditorSheet'
 import { TodoRow } from '../features/todos/TodoRow'
 import { useLocalTodos, type TodoView } from '../db/hooks'
 import { createTodoLocal, deleteTodoLocal, toggleTodoDoneLocal } from '../db/todos'
-import { computeTodoFilterCounts, filterTodos, sortTodos } from '../domain/selectors'
+import {
+  computeTodoFilterCounts,
+  defaultTagsForFilter,
+  filterTodos,
+  sortTodos,
+} from '../domain/selectors'
 import { usePersistedFilters } from '../lib/usePersistedFilters'
 
 type TodoStatus = 'open' | 'done' | 'due_soon' | 'overdue'
@@ -35,6 +40,7 @@ export function TodosPage() {
     'open',
   )
   const { status, tag } = filters
+  const inheritedTag = defaultTagsForFilter(tag)[0] ?? null
   const [query, setQuery] = useState('')
   const [editorOpen, setEditorOpen] = useState(false)
   const [editing, setEditing] = useState<TodoView | null>(null)
@@ -230,6 +236,7 @@ export function TodosPage() {
         open={editorOpen}
         onOpenChange={setEditorOpen}
         todo={editing}
+        initialTag={inheritedTag}
       />
     </>
   )

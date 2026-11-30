@@ -7,7 +7,7 @@ import type {
   ShoppingTotals,
   Todo,
 } from './types'
-import { primaryTag } from './tags'
+import { normalizeTags, primaryTag } from './tags'
 
 export const UNTAGGED_TAG = '__untagged'
 export type TagFilter = string | null | typeof UNTAGGED_TAG
@@ -30,6 +30,12 @@ export function matchesTagFilter(tags: string[], tag: TagFilter | undefined): bo
   if (!tag) return true
   if (tag === UNTAGGED_TAG) return tags.length === 0
   return tags.includes(tag)
+}
+
+/** Tags to prefill when creating an item under the active tag filter. */
+export function defaultTagsForFilter(filter: TagFilter | undefined): string[] {
+  if (!filter || filter === UNTAGGED_TAG) return []
+  return normalizeTags([filter])
 }
 
 function matchesQuery(text: string, query?: string): boolean {

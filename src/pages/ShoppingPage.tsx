@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Plus, ShoppingBasket, SlidersHorizontal, Trash2 } from 'lucide-react'
+import { Plus, ShoppingBasket, SlidersHorizontal, Tag, Trash2 } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { FilterToolbar } from '../components/layout/FilterToolbar'
@@ -25,6 +25,7 @@ import {
 import {
   computeShoppingCounts,
   computeShoppingTotals,
+  defaultTagsForFilter,
   filterShopping,
   groupShoppingByTag,
   sortShopping,
@@ -52,8 +53,10 @@ export function ShoppingPage() {
     'open',
   )
   const { status, tag } = filters
+  const inheritedTag = defaultTagsForFilter(tag)[0] ?? null
   const [query, setQuery] = useState('')
   const [quickText, setQuickText] = useState('')
+  const [skipQuickTag, setSkipQuickTag] = useState(false)
   const [editorOpen, setEditorOpen] = useState(false)
   const [editing, setEditing] = useState<ShoppingView | null>(null)
   const [editorSeed, setEditorSeed] = useState('')
@@ -83,6 +86,10 @@ export function ShoppingPage() {
   useEffect(() => {
     if (detailOpen && detailId && items && !selected) setDetailOpen(false)
   }, [detailOpen, detailId, items, selected])
+
+  useEffect(() => {
+    setSkipQuickTag(false)
+  }, [tag])
 
   const allCounts = useMemo(() => computeShoppingCounts(items ?? []), [items])
   const filterBase = useMemo(
@@ -136,8 +143,12 @@ export function ShoppingPage() {
     if (!text) return
     setAdding(true)
     try {
-      await createShoppingLocal({ text })
+      await createShoppingLocal({
+        text,
+        tags: skipQuickTag ? [] : defaultTagsForFilter(tag),
+      })
       setQuickText('')
+      setSkipQuickTag(false)
       toast.success(t('shopping.toasts.added'))
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t('shopping.toasts.addFailed'))
@@ -229,26 +240,49 @@ export function ShoppingPage() {
         </div>
       </section>
 
-      <form onSubmit={quickAdd} className="mb-4 flex items-center gap-2">
-        <Input
-          value={quickText}
-          onChange={(event) => setQuickText(event.target.value)}
-          placeholder={t('shopping.quickAddPlaceholder')}
-          className="h-11 flex-1"
-          maxLength={300}
-        />
-        <Button type="submit" size="icon" disabled={adding || !quickText.trim()} aria-label={t('shopping.add')}>
-          <Plus className="h-4 w-4" />
-        </Button>
-        <Button
-          type="button"
-          size="icon"
-          variant="outline"
-          onClick={() => openNew(quickText)}
-          aria-label={t('shopping.addWithDetails')}
-        >
-          <SlidersHorizontal className="h-4 w-4" />
-        </Button>
+      <form onSubmit={quickAdd} className="mb-4 space-y-1.5">
+        <div className="flex items-center gap-2">
+          <Input
+            value={quickText}
+            onChange={(event) => setQuickText(event.target.value)}
+            placeholder={t('shopping.quickAddPlaceholder')}
+            className="h-11 flex-1"
+            maxLength={300}
+          />
+          <Button type="submit" size="icon" disabled={adding || !quickText.trim()} aria-label={t('shopping.add')}>
+            <Plus className="h-4 w-4" />
+          </Button>
+          <Button
+            type="button"
+            size="icon"
+            variant="outline"
+            onClick={() => openNew(quickText)}
+            aria-label={t('shopping.addWithDetails')}
+          >
+            <SlidersHorizontal className="h-4 w-4" />
+          </Button>
+        </div>
+
+        {inheritedTag && (
+          <button
+            type="button"
+            onClick={() => setSkipQuickTag((value) => !value)}
+            aria-pressed={!skipQuickTag}
+            className="group flex min-h-9 w-fit items-center gap-1.5 rounded-md px-1 text-[11px] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Tag className="h-3 w-3 shrink-0" />
+            <span>
+              {skipQuickTag
+                ? t('common.untagged')
+                : t('shopping.quickAddWithTag', { tag: inheritedTag })}
+            </span>
+            <span className="font-semibold text-foreground/80 underline-offset-2 group-hover:underline">
+              {skipQuickTag
+                ? t('shopping.quickAddUseTag', { tag: inheritedTag })
+                : t('common.remove')}
+            </span>
+          </button>
+        )}
       </form>
 
       <FilterToolbar<ShoppingStatus>
@@ -374,6 +408,7 @@ export function ShoppingPage() {
         onOpenChange={setEditorOpen}
         item={editing}
         initialText={editorSeed}
+        initialTag={inheritedTag}
         onSaved={() => setQuickText('')}
       />
     </>

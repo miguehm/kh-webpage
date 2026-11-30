@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { Trash2 } from 'lucide-react'
+import { Tag, Trash2 } from 'lucide-react'
 import {
   createShoppingLocal,
   deleteShoppingLocal,
   updateShoppingLocal,
 } from '../../db/shopping'
 import type { ShoppingView } from '../../db/hooks'
-import { normalizeTags } from '../../domain/tags'
+import { normalizeTags, toggleTag } from '../../domain/tags'
 import { minorToInput, parseMXNToMinor, parseQuantityInput } from '../../domain/money'
 import { useFormatters } from '../../i18n/useFormatters'
 import { Button } from '../../components/ui/button'
@@ -42,12 +42,14 @@ export function ShoppingEditorSheet({
   onOpenChange,
   item,
   initialText,
+  initialTag,
   onSaved,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   item?: ShoppingView | null
   initialText?: string
+  initialTag?: string | null
   onSaved?: () => void
 }) {
   const { t } = useTranslation()
@@ -61,18 +63,20 @@ export function ShoppingEditorSheet({
   const [price, setPrice] = useState('')
   const [purchased, setPurchased] = useState(false)
   const [saving, setSaving] = useState(false)
+  const seededTag =
+    !item && initialTag && parseTagInput(tags).includes(initialTag) ? initialTag : null
 
   useEffect(() => {
     if (!open) return
     setText(item ? item.title : (initialText ?? ''))
-    setTags(item?.tags.join(', ') ?? '')
+    setTags(item ? item.tags.join(', ') : (initialTag ?? ''))
     setDetails(item?.details ?? '')
     setDueDate(item?.due_date ?? '')
     setQuantity(item ? String(item.quantity) : '1')
     setUnit(item?.unit ?? '')
     setPrice(item?.price_minor != null ? minorToInput(item.price_minor) : '')
     setPurchased(item?.purchased ?? false)
-  }, [open, item, initialText])
+  }, [open, item, initialText, initialTag])
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault()
@@ -216,6 +220,19 @@ export function ShoppingEditorSheet({
               placeholder={t('shopping.editor.tagsPlaceholder')}
               autoCapitalize="none"
             />
+            {seededTag && (
+              <p className="flex items-center gap-1 text-[11px] text-muted-foreground">
+                <Tag className="h-3 w-3 shrink-0" />
+                <span>{t('common.fromFilterTag', { tag: seededTag })}</span>
+                <button
+                  type="button"
+                  onClick={() => setTags(toggleTag(parseTagInput(tags), seededTag).join(', '))}
+                  className="font-semibold text-foreground/80 underline-offset-2 hover:underline"
+                >
+                  {t('common.remove')}
+                </button>
+              </p>
+            )}
           </div>
 
           <div className="space-y-2">

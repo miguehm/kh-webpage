@@ -5,6 +5,7 @@ import {
   computeShoppingTotals,
   computeTodoCounts,
   computeTodoFilterCounts,
+  defaultTagsForFilter,
   filterShopping,
   filterTodos,
   groupShoppingByTag,
@@ -85,6 +86,14 @@ describe('selectors', () => {
       open: 0,
       total: 0,
     })
+  })
+
+  it('derives the tags of a new item from the active filter', () => {
+    expect(defaultTagsForFilter(null)).toEqual([])
+    expect(defaultTagsForFilter(undefined)).toEqual([])
+    expect(defaultTagsForFilter(UNTAGGED_TAG)).toEqual([])
+    expect(defaultTagsForFilter('frescos')).toEqual(['frescos'])
+    expect(defaultTagsForFilter(' Frescos ')).toEqual(['frescos'])
   })
 
   it('computes shopping counts and MXN totals', () => {

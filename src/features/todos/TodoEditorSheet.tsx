@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { Trash2 } from 'lucide-react'
+import { Tag, Trash2 } from 'lucide-react'
 import { createTodoLocal, deleteTodoLocal, updateTodoLocal } from '../../db/todos'
 import type { TodoView } from '../../db/hooks'
-import { normalizeTags } from '../../domain/tags'
+import { normalizeTags, toggleTag } from '../../domain/tags'
 import { Button } from '../../components/ui/button'
 import { Input } from '../../components/ui/input'
 import { Label } from '../../components/ui/label'
@@ -32,10 +32,12 @@ export function TodoEditorSheet({
   open,
   onOpenChange,
   todo,
+  initialTag,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   todo?: TodoView | null
+  initialTag?: string | null
 }) {
   const { t } = useTranslation()
   const [text, setText] = useState('')
@@ -43,14 +45,16 @@ export function TodoEditorSheet({
   const [details, setDetails] = useState('')
   const [dueDate, setDueDate] = useState('')
   const [saving, setSaving] = useState(false)
+  const seededTag =
+    !todo && initialTag && parseTagInput(tags).includes(initialTag) ? initialTag : null
 
   useEffect(() => {
     if (!open) return
     setText(todo?.title ?? '')
-    setTags(todo?.tags.join(', ') ?? '')
+    setTags(todo ? todo.tags.join(', ') : (initialTag ?? ''))
     setDetails(todo?.details ?? '')
     setDueDate(todo?.due_date ?? '')
-  }, [open, todo])
+  }, [open, todo, initialTag])
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault()
@@ -129,6 +133,19 @@ export function TodoEditorSheet({
               placeholder={t('todos.editor.tagsPlaceholder')}
               autoCapitalize="none"
             />
+            {seededTag && (
+              <p className="flex items-center gap-1 text-[11px] text-muted-foreground">
+                <Tag className="h-3 w-3 shrink-0" />
+                <span>{t('common.fromFilterTag', { tag: seededTag })}</span>
+                <button
+                  type="button"
+                  onClick={() => setTags(toggleTag(parseTagInput(tags), seededTag).join(', '))}
+                  className="font-semibold text-foreground/80 underline-offset-2 hover:underline"
+                >
+                  {t('common.remove')}
+                </button>
+              </p>
+            )}
           </div>
           <div className="space-y-2">
             <Label htmlFor="todo-due">{t('todos.editor.dueLabel')}</Label>
