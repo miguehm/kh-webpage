@@ -289,7 +289,7 @@ const en = {
     serverCounts: 'Tasks / shopping on server',
     serverTime: 'Server',
     syncNow: 'Sync now',
-    versionLabel: 'Kh 0.1.0',
+    versionLabel: 'Kh 0.2.0',
     language: 'Language',
     languageDescription: 'App language',
     credentials: {
