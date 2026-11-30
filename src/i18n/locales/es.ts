@@ -232,6 +232,11 @@ const es: Messages = {
       purchasedLabel: 'Ya está comprado',
       description: 'El importe es el total de la línea, en pesos. La unidad es opcional.',
     },
+    row: {
+      markPurchased: 'Marcar como comprado',
+      markPending: 'Marcar como pendiente',
+      pendingSync: 'Cambio pendiente de sincronizar',
+    },
     detail: {
       purchase: 'Compra',
       quantity: 'Cantidad',

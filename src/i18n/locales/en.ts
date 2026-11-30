@@ -230,6 +230,11 @@ const en = {
       purchasedLabel: 'Already purchased',
       description: 'The amount is the line total, in pesos. The unit is optional.',
     },
+    row: {
+      markPurchased: 'Mark as purchased',
+      markPending: 'Mark as pending',
+      pendingSync: 'Change waiting to sync',
+    },
     detail: {
       purchase: 'Purchase',
       quantity: 'Quantity',
