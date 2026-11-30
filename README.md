@@ -91,6 +91,9 @@ Dexie mediante live queries, así que la UI funciona sin red.
 - **Barra fija:** buscador, estados y tags quedan sticky al hacer scroll.
 - **Alta rápida:** el botón de detalles de Compras abre el formulario con el
   texto que ya estaba escrito en el input rápido.
+- **Tag heredado:** con un tag filtrado, las altas nuevas (tareas y compras)
+  precargan ese tag. El quick add y el editor lo indican con un aviso discreto
+  que permite quitarlo; si el texto ya trae un hashtag, no se duplica.
 - **Sync silencioso:** la sincronización automática no lanza toasts; solo se
   muestra un indicador compacto si hay pendientes, offline o error.
 

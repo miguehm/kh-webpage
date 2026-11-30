@@ -102,6 +102,13 @@ Estado: cliente web/PWA y app Android base completados; auth JWT integrada
 - [x] Fechas, moneda y cantidades localizadas (`en-US`/`es-MX`).
 - [x] PWA, HTML y notificaciones Android con defaults en inglés.
 
+### F13 — Tag heredado al crear
+
+- [x] `defaultTagsForFilter` con tests de `null`, `Sin etiqueta` y tag real.
+- [x] Editores de tareas y compras precargan el tag del filtro solo al crear.
+- [x] Quick add de compras hereda el tag con aviso discreto y reversible.
+- [x] Aviso “heredado del filtro” en los editores de compras y tareas.
+
 ## Deuda
 
 - [ ] Traducir `README.md`, `DESIGN.md` y `PLAN.md` a inglés. Mantener español
@@ -134,7 +141,7 @@ antiguos.
 
 ### F10 — Verificación
 
-- [x] `npm test` (30 tests; incluye auth, untagged, i18n y formatos).
+- [x] `npm test` (31 tests; incluye auth, untagged, tag heredado, i18n y formatos).
 - [x] `npm run build`.
 - [x] Flujo real contra backend local 1.10.0: login, refresh, alta, compra, tarea, offline,
       reconexión y sincronización.
