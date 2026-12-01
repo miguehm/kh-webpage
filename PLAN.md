@@ -236,6 +236,8 @@ Backend de referencia: hnmd 2.0.0.
 - [x] Gates (2026-11-30): lint, 57 tests, build y `android:build`; capturas
   390/900 px claro/oscuro (última fila libre, alineado a la columna, oculto
   con el editor abierto).
+- [x] Añadido rápido sin `+` propio: Enter o icono `↵` en el campo; foco de
+  vuelta al campo tras guardar (verificado en Chromium).
 - [ ] Prueba en dispositivo Android: teclado real y barra de gestos.
 
 ## Deuda

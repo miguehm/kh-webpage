@@ -73,6 +73,10 @@ el gesto principal es añadir o marcar en un toque.
 - Barra inferior fija con tres destinos: Compras, Tareas, Ajustes.
 - `safe-area-inset` respetado arriba y abajo.
 - Añadido rápido como campo persistente en Compras; editor completo en sheet.
+  Se guarda con Enter; con texto aparece dentro del campo un icono `↵` (44 px
+  de toque) para guardar con el dedo. No lleva botón `+` propio: el FAB es el
+  único `+` de la pantalla. Tras guardar, el foco vuelve al campo para anotar
+  en ráfaga.
 - Alta con FAB: cada pantalla de lista (Compras, Tareas, scope de subtareas)
   tiene un único botón flotante `+` abajo a la derecha, en la zona del pulgar.
   La cabecera no lleva botón de alta. El FAB abre el editor completo; en
