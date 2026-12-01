@@ -167,8 +167,67 @@ Backend de referencia: hnmd 2.0.0.
   y sync correcto al reconectar.
 - [ ] Tag `v0.4.0` y despliegue de la PWA.
 
+### F21 — Decisiones de UI (auditoría 2026-11-30)
+
+- [x] `Subir/Bajar` en el menú `⋯`, siempre presentes y deshabilitados en el
+  borde; DESIGN.md corregido.
+- [x] Modelo único de filtros: `Abiertas · Hechas · Todas · Por vencer ·
+  Vencidas`, contadores en todas las pantallas; scope en `Todas` sin persistir.
+- [x] Escala tipográfica cerrada con `.text-overline`; nada por debajo de 11 px;
+  sin Inter.
+- [x] Tokens con contraste verificado: `primary #aa472f`, `muted #6b6256`,
+  `control #8f8474 / #7a7062`.
+- [x] Política de feedback (toasts, confirmaciones, validación inline) y
+  variantes de `SettingsRow` documentadas.
+
+### F22 — Accesibilidad crítica
+
+- [x] Objetivos táctiles ≥ 44 px (`.touch-target`, chips, cerrar sheet, tema,
+  progreso, Vaciar, Reintentar, idioma de onboarding, ítems de menú).
+- [x] Contraste de `primary`, `muted`, borde de controles e inputs.
+- [x] `role="checkbox"`/`aria-checked` en filas; `sr-only` del punto de sync;
+  `aria-label` en búsqueda y añadido rápido; `aria-pressed` en tags;
+  `role="status"` en `SyncBanner`; nombres en copiar/revocar.
+- [x] `prefers-reduced-motion` (`motion-safe:` y media query global).
+
+### F23 — Primitivos compartidos
+
+- [x] `Chip`, `IconButton`, `ConfirmSheet`, `SettingsRow` con variantes.
+- [x] Filas con el `Checkbox` compartido.
+- [x] `Sheet` con ancho máximo, salida animada y cerrar de 44 px.
+- [x] Toaster único (`AppToaster`) con tokens y tema.
+
+### F24 — Consistencia entre pantallas
+
+- [x] Filtros unificados en Compras, Tareas y scope.
+- [x] Cabecera compacta; un solo alta por pantalla.
+- [x] Detalle sin datos duplicados y con bloque `Avanzado`.
+- [x] Editores: validación inline, aviso de cambios sin guardar, tags
+  compartidos con límite visible, unidades traducidas.
+- [x] Toasts según la política; `window.confirm` reemplazado.
+- [x] i18n: versión desde `package.json`, orden de tags por idioma, nombre de
+  dispositivo traducido.
+- [x] Bugs: título de carga del scope e icono de `Hacer tarea principal`.
+
+### F25 — Lógica compartida de tareas
+
+- [x] Hook `useTodoActions` usado por `TodosPage` y `SubtasksPage`.
+
+### F26 — Verificación UI
+
+- [x] Gates (2026-11-30): lint, 52 tests, build y `android:build`.
+- [x] Tests de `aria-pressed`/`aria-checked` en `FilterToolbar` y `TodoRow`.
+- [x] Revisión visual en Chromium headless (390 px y 900 px, claro/oscuro,
+  offline): Compras, detalle con `Avanzado`, validación, descarte, menú de
+  fila, scope, Ajustes, confirmación y sheet en tablet.
+- [ ] Revisión manual con TalkBack y teclado en dispositivo.
+
 ## Deuda
 
+- [ ] Claves i18n sin uso previas a F21 (`common.add`, `common.taskCount`,
+      `sync.changesToSync`, `settings.toasts.validated`, …): limpiar o usar.
+- [ ] El tirador del sheet es solo visual; valorar arrastrar para cerrar.
+- [ ] Resumen de Compras plegable si la lista crece (hoy solo compactado).
 - [ ] Traducir `README.md`, `DESIGN.md` y `PLAN.md` a inglés. Mantener español
       como versión secundaria o reemplazar según se decida.
 

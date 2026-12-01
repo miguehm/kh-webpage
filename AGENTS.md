@@ -26,6 +26,9 @@ Verificación manual mínima:
 - `+` dentro del scope crea una hija del padre, no una raíz.
 - `Subir/Bajar` cambia el orden visible y deshabilita el borde.
 - Offline: crear, mover y marcar; al reconectar no quedan ops pendientes.
+- Controles táctiles ≥ 44 px y foco visible; modo oscuro legible.
+- Acciones destructivas irreversibles piden `ConfirmSheet`; borrar un elemento
+  ofrece `Deshacer`.
 
 ## Invariantes
 
@@ -57,6 +60,9 @@ Verificación manual mínima:
     manual. El backend de referencia es hnmd 2.0.0.
 12. **i18n.** Toda cadena nueva va en `src/i18n/locales/en.ts` y `es.ts`; el test
     de paridad debe pasar.
+13. **Un patrón por problema.** Filtros con `Chip`, confirmaciones con
+    `ConfirmSheet`, rótulos con `.text-overline`, selección con `Check`. Ver
+    `DESIGN.md` (Filtros, Componentes, Feedback) antes de crear una variante.
 
 ## Convenciones
 
