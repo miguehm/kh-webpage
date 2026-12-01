@@ -1,7 +1,8 @@
 # Plan de implementación — Kh
 
 Estado: cliente web/PWA y app Android base completados; auth JWT integrada
-(2026-11-30). Backend de referencia: hnmd 1.10.0.
+(2026-11-30); subtareas y orden manual hnmd 2.0.0 integrados (2026-11-30).
+Backend de referencia: hnmd 2.0.0.
 
 ## Alcance
 
@@ -109,6 +110,63 @@ Estado: cliente web/PWA y app Android base completados; auth JWT integrada
 - [x] Quick add de compras hereda el tag con aviso discreto y reversible.
 - [x] Aviso “heredado del filtro” en los editores de compras y tareas.
 
+### F14 — Contrato hnmd 2.0.0
+
+- [x] Fixture del índice con `schema_version: 2`, `parent_id`, `position` y
+  `children_*`.
+- [x] `schema_version` guardado en `meta`; la UI oculta jerarquía si el
+  servidor es anterior a 2.0.0.
+- [x] Verificado el movimiento real contra un hnmd local 2.0.0.
+
+### F15 — Dominio jerárquico
+
+- [x] `filterTodos` separa raíces del scope por `parentId`.
+- [x] Orden por `position` con desempate por `created_at`/`id`.
+- [x] `visibleMoveTarget`, contadores scoped, progreso y tags de subtarea.
+- [x] Tests de raíces, scope, orden mixto Open/Done y tags heredados.
+
+### F16 — Persistencia y outbox
+
+- [x] Crear hija con `parent_id` y posición de cola.
+- [x] `moveTodoLocal` reindexa grupos viejo/nuevo de forma optimista.
+- [x] Un solo op `move` por tarea; create + move se reduce a create cuando la
+  posición final es la cola.
+- [x] Borrado de padre bloqueado; undo de hija restaura su posición.
+- [x] Tests de repositorio para mover, cambiar de padre, borrar y restaurar.
+
+### F17 — API y sync
+
+- [x] `moveTodo` con `POST /move` e `If-Match`.
+- [x] `todo.move` en push, claves de overlay y rebase en `412`.
+- [x] `409 has_children` revierte el borrado local.
+- [x] `pullTodos` conserva la jerarquía y guarda `todos.schema`.
+
+### F18 — Lista principal
+
+- [x] Solo raíces, contadores y tags de raíces.
+- [x] Badge de progreso `hechas/total` y acceso al scope.
+- [x] Menú de acciones con subtareas, mover, cambiar padre y editar/borrar.
+- [x] `Subir/Bajar` calculado sobre la lista visible.
+
+### F19 — Scope de subtareas
+
+- [x] Ruta `/todos/:taskId` con Atrás y cabecera del padre.
+- [x] Chips `Todas/Abiertas/Hechas/Por vencer/Vencidas` con contadores scoped.
+- [x] Tags ocultos, búsqueda scoped y `+` que crea una hija.
+- [x] `Cambiar de padre`, `Hacer tarea principal`, mover y borrar.
+- [x] Back de Android vuelve a `/todos` desde el scope.
+
+### F20 — Documentación y release
+
+- [x] `README.md`, `DESIGN.md`, `AGENTS.md` y `CHANGELOG.md` actualizados.
+- [x] Bump a 0.4.0 (`package.json`, lockfile, Android `versionCode 3`).
+- [x] Gates: lint, 47 tests, build y `android:build`.
+- [x] Smoke real en Chrome headless contra hnmd 2.0.0 local: lista principal
+  solo con raíces, scope con 4 hijas y contadores, `+` crea hija con tags del
+  padre, mover una hecha entre abiertas, offline con un solo `move` en outbox
+  y sync correcto al reconectar.
+- [ ] Tag `v0.4.0` y despliegue de la PWA.
+
 ## Deuda
 
 - [ ] Traducir `README.md`, `DESIGN.md` y `PLAN.md` a inglés. Mantener español
@@ -141,10 +199,11 @@ antiguos.
 
 ### F10 — Verificación
 
-- [x] `npm test` (31 tests; incluye auth, untagged, tag heredado, i18n y formatos).
+- [x] `npm test` (incluye auth, untagged, tag heredado, jerarquía, orden manual,
+      i18n y formatos).
 - [x] `npm run build`.
-- [x] Flujo real contra backend local 1.10.0: login, refresh, alta, compra, tarea, offline,
-      reconexión y sincronización.
+- [x] Flujo real contra backend local 2.0.0: login, refresh, alta, compra, tarea,
+      subtarea, movimiento, offline, reconexión y sincronización.
 - [x] `./gradlew assembleDebug`.
 - [ ] Probar el APK en un dispositivo/emulador físico con login JWT.
 - [ ] Configurar keystore y build de release para distribución.

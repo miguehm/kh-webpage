@@ -57,7 +57,10 @@ el gesto principal es añadir o marcar en un toque.
 - **Checkbox:** Radix, borde 2 px, cuadrado redondeado; al marcar, oliva.
 - **Sheet:** Radix Dialog; overlay con blur ligero; contenido con animación de
   entrada de 200 ms.
-- **Badge:** para fecha, conteo y estado; nunca para acciones.
+- **Badge:** para fecha, conteo y estado; nunca para acciones. El progreso de
+  subtareas usa `ListTree` y `hechas/total`, y es tocable para abrir el scope.
+- **Menú de fila:** botón `⋯` de 44 px con acciones de tarea; no reemplaza el
+  toque de la fila, que sigue abriendo el detalle.
 - **Progress:** 8 px, oliva, sin etiqueta interna.
 - **EmptyState:** icono en círculo, título serif, una frase y una acción.
 - **SyncBanner:** una sola línea; offline en gris, error en rojo, sync en
@@ -88,6 +91,15 @@ el gesto principal es añadir o marcar en un toque.
 - Filtro `Sin etiqueta` como chip con icono de tag, discreto frente a los tags.
 - Sync silencioso: pill compacta solo si hay pendientes/offline; errores con
   banner y reintento.
+- Scope de subtareas: ruta `/todos/:id`, cabecera con Atrás y el título del
+  padre, chips `Todas/Abiertas/Hechas/Por vencer/Vencidas` con contadores
+  scoped, tags ocultos y `+` que crea una hija. La lista principal nunca muestra
+  hijas; el badge de progreso es el atajo.
+- Orden manual: `Subir/Bajar` siempre visibles y con el borde deshabilitado. El
+  movimiento se calcula sobre la lista visible, así que una vecina oculta por
+  filtro no convierte la acción en un no-op.
+- El borrado de una tarea con hijas se bloquea con aviso; el backend también
+  responde `409 has_children`.
 
 ## Lo que se evita
 

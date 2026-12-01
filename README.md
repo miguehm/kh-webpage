@@ -4,8 +4,9 @@ Cliente offline-first para las tareas y la lista de compras de
 [`hnmd`](https://github.com/miguehm/go-hackernews-md). Funciona como PWA
 instalable y como app Android con Capacitor.
 
-El alcance es deliberadamente pequeño: **Tareas** y **Compras**. No incluye el
-lector de Hacker News ni las vistas Markdown para KindleHome.
+El alcance es deliberadamente pequeño: **Tareas** y **Compras**. Las tareas
+admiten un nivel de subtareas, orden manual y progreso. No incluye el lector de
+Hacker News ni las vistas Markdown para KindleHome.
 
 ## Stack
 
@@ -86,6 +87,13 @@ Dexie mediante live queries, así que la UI funciona sin red.
   sistema reacciona a `prefers-color-scheme`.
 - **Detalle:** tocar una tarea o compra abre una vista de solo lectura con notas
   completas, fechas, revisión y estado de sync. `Editar` abre el formulario.
+- **Subtareas:** una tarea principal muestra su progreso `hechas/total` y abre
+  una vista scoped en `/todos/:id`. Ahí viven sus hijas, con filtros de estado,
+  búsqueda, `+` para crear otra hija y acciones para moverlas o cambiarles el
+  padre. Las subtareas nunca se mezclan con la lista principal.
+- **Orden manual:** raíces y hermanas se ordenan por `position`; `Subir/Bajar`
+  mueve la fila un paso visible y deshabilita el borde. Una tarea hecha se puede
+  mover entre abiertas sin que el orden se reagrupe por estado.
 - **Filtros:** se recuerdan `status` y `tag` por módulo (no la búsqueda). Incluye
   `Sin etiqueta` en tareas y compras.
 - **Barra fija:** buscador, estados y tags quedan sticky al hacer scroll.
@@ -111,8 +119,9 @@ traducción al inglés está registrada como deuda en `PLAN.md`.
 
 - **Pull:** `GET /v1/todos?status=all` y `GET /v1/shopping?status=all` con
   `If-None-Match`, paginación `next_offset` y snapshot completo.
-- **Push de tareas:** crear con ID de cliente, actualizar/borrar con
-  `If-Match: "<revision>"`.
+- **Push de tareas:** crear con ID de cliente, actualizar/borrar/mover con
+  `If-Match: "<revision>"`. El movimiento usa
+  `POST /v1/todos/tasks/{id}/move` con `parent_id` y `position`.
 - **Push de compras:** crear, editar y borrar con `If-Match`; `purchased` se
   envía con `PATCH` individual o con el lote de checkout.
 - **Conflictos:** en `412` se relee el recurso y se reintenta una vez; si vuelve
@@ -126,8 +135,18 @@ traducción al inglés está registrada como deuda en `PLAN.md`.
 - **Avisos:** en Android se puede activar una notificación silenciosa de baja
   importancia para syncs en segundo plano; está desactivada por defecto.
 
-El contrato se documenta en `openapi.yaml` 1.10.0 del backend. Puntos propios de
-la lista de compras:
+El contrato se documenta en `openapi.yaml` 2.0.0 del backend. Puntos propios de
+las tareas:
+
+- Un solo nivel: el padre debe ser una tarea principal y una tarea con hijas no
+  puede convertirse en subtarea.
+- Máximo 100 subtareas por tarea.
+- `position` es manual por grupo; el servidor renumera al crear, borrar o mover.
+- Borrar una tarea con hijas devuelve `409 has_children`; hay que borrar las
+  hijas primero.
+- El `PATCH` no acepta `parent_id`; el cambio de padre siempre va por `move`.
+
+Puntos propios de la lista de compras:
 
 - Una sola lista global.
 - Precios en **MXN**; `price_minor` es el importe total de la línea en centavos.
@@ -230,13 +249,15 @@ npm run build
 cd android && ./gradlew assembleDebug
 ```
 
-También se probó el flujo real contra el backend 1.10.0: login JWT, refresh,
-dispositivos, alta de compras, marcado de comprados, alta de tareas, modo
-offline, reconexión y sincronización.
+También se probó el flujo real contra el backend 2.0.0: login JWT, refresh,
+dispositivos, alta de compras, marcado de comprados, alta de tareas, subtareas,
+orden manual, modo offline, reconexión y sincronización.
 
 ## Limitaciones conocidas
 
 - Una sola lista de compras y moneda MXN fija (así lo define el backend).
+- Las subtareas tienen un solo nivel y un máximo de 100 por tarea; no hay
+  drag & drop, el orden se cambia con `Subir/Bajar`.
 - El pull es snapshot completo; no hay delta con tombstones. Con 1.000 ítems
   es suficiente.
 - WorkManager es best-effort: Doze, ahorro de batería o force-stop pueden
