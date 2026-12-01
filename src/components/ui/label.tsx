@@ -9,7 +9,7 @@ export function Label({
   return (
     <LabelPrimitive.Root
       className={cn(
-        'text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground',
+        'text-overline',
         className,
       )}
       {...props}

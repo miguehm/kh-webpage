@@ -1,9 +1,9 @@
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Navigate, Route, Routes } from 'react-router-dom'
-import { Toaster } from 'sonner'
 import { useAuthStore } from './auth/authStore'
 import { AppShell } from './components/layout/AppShell'
+import { AppToaster } from './components/layout/AppToaster'
 import { OnboardingPage } from './pages/OnboardingPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { ShoppingPage } from './pages/ShoppingPage'
@@ -19,7 +19,7 @@ function Splash() {
   return (
     <main className="grid min-h-dvh place-items-center bg-background">
       <div className="flex flex-col items-center gap-3">
-        <img src="/icons/icon.svg" alt="" className="h-14 w-14 rounded-2xl shadow-sm" />
+        <img src="/icons/icon.svg" alt="" className="h-14 w-14 rounded-xl" />
         <p className="font-display text-4xl leading-none">Kh</p>
       </div>
     </main>
@@ -61,7 +61,7 @@ export function App() {
     return (
       <>
         <OnboardingPage />
-        <Toaster position="top-center" />
+        <AppToaster />
       </>
     )
   }
@@ -78,16 +78,7 @@ export function App() {
           <Route path="*" element={<Navigate to="/shopping" replace />} />
         </Route>
       </Routes>
-      <Toaster
-        position="top-center"
-        toastOptions={{
-          style: {
-            background: 'var(--color-card)',
-            color: 'var(--color-foreground)',
-            border: '1px solid var(--color-border)',
-          },
-        }}
-      />
+      <AppToaster />
     </>
   )
 }

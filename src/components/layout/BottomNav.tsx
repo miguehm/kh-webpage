@@ -18,7 +18,6 @@ export function BottomNav() {
           <NavLink
             key={to}
             to={to}
-            aria-label={t(labelKey)}
             className={({ isActive }) =>
               cn(
                 'flex min-w-0 flex-1 flex-col items-center gap-1 rounded-lg px-3 py-1.5 text-[11px] font-semibold tracking-wide transition-colors',
@@ -36,7 +35,7 @@ export function BottomNav() {
                     isActive && 'bg-primary/10',
                   )}
                 >
-                  <Icon className="h-5 w-5" strokeWidth={isActive ? 2.4 : 1.9} />
+                  <Icon aria-hidden className="h-5 w-5" strokeWidth={isActive ? 2.4 : 1.9} />
                 </span>
                 {t(labelKey)}
               </>

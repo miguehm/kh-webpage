@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { ChevronDown } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { cn } from '../../lib/cn'
 
@@ -13,11 +14,7 @@ export function DetailSection({
 }) {
   return (
     <section className={cn('border-t border-border/70 py-4 first:border-t-0 first:pt-0', className)}>
-      {title && (
-        <h3 className="mb-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-          {title}
-        </h3>
-      )}
+      {title && <h3 className="text-overline mb-2">{title}</h3>}
       {children}
     </section>
   )
@@ -42,6 +39,23 @@ export function DetailField({
   )
 }
 
+/** Collapsed block for technical metadata (revision, timestamps, currency). */
+export function DetailAdvanced({ children }: { children: ReactNode }) {
+  const { t } = useTranslation()
+  return (
+    <details className="group border-t border-border/70 py-2">
+      <summary className="text-overline flex min-h-11 cursor-pointer list-none items-center justify-between rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+        {t('common.advanced')}
+        <ChevronDown
+          aria-hidden
+          className="h-4 w-4 transition-transform motion-safe:duration-150 group-open:rotate-180"
+        />
+      </summary>
+      <dl className="pb-2">{children}</dl>
+    </details>
+  )
+}
+
 export function DetailTags({ tags }: { tags: string[] }) {
   const { t } = useTranslation()
   if (tags.length === 0) {
@@ -52,7 +66,7 @@ export function DetailTags({ tags }: { tags: string[] }) {
       {tags.map((tag) => (
         <span
           key={tag}
-          className="rounded-full border border-border bg-secondary/60 px-2.5 py-1 text-[11px] font-medium text-foreground/80"
+          className="rounded-full border border-border bg-secondary/60 px-2.5 py-1 text-xs font-medium text-foreground/80"
         >
           #{tag}
         </span>

@@ -1,7 +1,7 @@
 import { Check, Monitor, Moon, Sun } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useThemeStore, type ThemeMode } from '../../lib/theme'
-import { Button } from '../ui/button'
+import { IconButton } from '../ui/icon-button'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -30,15 +30,9 @@ export function ThemeMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button
-          type="button"
-          size="icon-sm"
-          variant="ghost"
-          className="text-muted-foreground"
-          aria-label={t('theme.change')}
-        >
-          <CurrentIcon className="h-4 w-4" />
-        </Button>
+        <IconButton className="text-muted-foreground" aria-label={t('theme.change')}>
+          <CurrentIcon aria-hidden className="h-4 w-4" />
+        </IconButton>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuLabel>{t('common.theme')}</DropdownMenuLabel>

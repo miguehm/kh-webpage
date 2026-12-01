@@ -17,21 +17,22 @@
   --color-card-foreground: #211d18;
   --color-popover: #fffaf1;
   --color-popover-foreground: #211d18;
-  --color-primary: #b94e35;
+  --color-primary: #aa472f;
   --color-primary-foreground: #fff8ef;
   --color-secondary: #ece5d8;
   --color-secondary-foreground: #3e372f;
   --color-muted: #ece5d8;
-  --color-muted-foreground: #766d61;
+  --color-muted-foreground: #6b6256;
   --color-accent: #4f6b4a;
   --color-accent-foreground: #f7f4e9;
   --color-destructive: #a32929;
   --color-destructive-foreground: #fff8ef;
   --color-border: #dcd2c2;
-  --color-input: #dcd2c2;
-  --color-ring: #b94e35;
+  --color-input: #8f8474;
+  --color-control: #8f8474;
+  --color-ring: #aa472f;
 
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
     sans-serif;
   --font-display: "Instrument Serif", Georgia, "Times New Roman", serif;
 
@@ -68,7 +69,8 @@
   --color-destructive: #e06b6b;
   --color-destructive-foreground: #1b1713;
   --color-border: #3b352d;
-  --color-input: #3b352d;
+  --color-input: #7a7062;
+  --color-control: #7a7062;
   --color-ring: #d76a4f;
 }
 
@@ -123,6 +125,15 @@
   }
 }
 
+@keyframes fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
 @keyframes sheet-in {
   from {
     transform: translateY(18px);
@@ -134,6 +145,37 @@
   }
 }
 
+@keyframes sheet-out {
+  from {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  to {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+
+@keyframes check-pop {
+  from {
+    transform: scale(0.85);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 @layer utilities {
   .font-display {
     font-family: var(--font-display);
@@ -141,6 +183,31 @@
 
   .tabular {
     font-variant-numeric: tabular-nums;
+  }
+
+  /* Single overline style for section labels, form labels and eyebrows. */
+  .text-overline {
+    font-size: 11px;
+    line-height: 1rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--color-muted-foreground);
+  }
+
+  /* Extends the hit area to 44 x 44 px without changing the visual size. */
+  .touch-target {
+    position: relative;
+  }
+
+  .touch-target::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
   }
 
   .pb-safe {
