@@ -238,7 +238,8 @@ Backend de referencia: hnmd 2.0.0.
   con el editor abierto).
 - [x] Añadido rápido sin `+` propio: Enter o icono `↵` en el campo; foco de
   vuelta al campo tras guardar (verificado en Chromium).
-- [ ] Prueba en dispositivo Android: teclado real y barra de gestos.
+- [x] Prueba en dispositivo Android (2026-11-30): teclado real, barra de
+  gestos y añadido rápido en ráfaga.
 
 ## Deuda
 
