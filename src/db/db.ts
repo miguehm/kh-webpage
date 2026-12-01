@@ -24,10 +24,11 @@ export interface LocalShoppingItem {
 export interface OutboxOp {
   seq?: number
   entity: 'todo' | 'shopping'
-  type: 'create' | 'update' | 'delete' | 'purchase' | 'clear_purchased'
+  type: 'create' | 'update' | 'delete' | 'move' | 'purchase' | 'clear_purchased'
   entityId: string
   payload?: CreateTodoInput | CreateShoppingItemInput
   patch?: Record<string, unknown>
+  move?: { parent_id: string | null; position: number }
   baseRevision?: number
   purchased?: boolean
   before?: string

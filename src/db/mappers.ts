@@ -18,11 +18,28 @@ export function effectiveTodo(row: LocalTodo): Todo | null {
       details: row.overlay.details ?? row.server.details,
       due_date:
         row.overlay.due_date !== undefined ? row.overlay.due_date : (row.server.due_date ?? null),
+      parent_id:
+        (row.overlay.parent_id !== undefined
+          ? row.overlay.parent_id
+          : row.server.parent_id) || null,
+      position:
+        row.overlay.position !== undefined ? row.overlay.position : (row.server.position ?? 0),
+      children_total: row.server.children_total ?? 0,
+      children_open: row.server.children_open ?? 0,
+      children_done: row.server.children_done ?? 0,
       done_at:
         row.overlay.done_at !== undefined ? row.overlay.done_at : (row.server.done_at ?? null),
     }
   }
-  return row.overlay as Todo
+  const todo = row.overlay as Todo
+  return {
+    ...todo,
+    parent_id: todo.parent_id ?? null,
+    position: todo.position ?? 0,
+    children_total: todo.children_total ?? 0,
+    children_open: todo.children_open ?? 0,
+    children_done: todo.children_done ?? 0,
+  }
 }
 
 export function effectiveShopping(row: LocalShoppingItem): ShoppingItem | null {
@@ -61,6 +78,11 @@ export function todoFromCreate(input: CreateTodoInput): Todo {
     tags,
     details: input.details?.trim() ?? '',
     due_date: input.due_date ?? null,
+    parent_id: input.parent_id ?? null,
+    position: 0,
+    children_total: 0,
+    children_open: 0,
+    children_done: 0,
     done: Boolean(input.done),
     created_at: now,
     updated_at: now,
