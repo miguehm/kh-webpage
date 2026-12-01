@@ -8,6 +8,7 @@ import type {
   Todo,
 } from './types'
 import { normalizeTags, primaryTag } from './tags'
+import { sortByPosition } from './todoHierarchy'
 
 export const UNTAGGED_TAG = '__untagged'
 export type TagFilter = string | null | typeof UNTAGGED_TAG
@@ -17,6 +18,11 @@ export interface TodoViewFilter {
   tag?: TagFilter
   query?: string
   dueDays?: number
+  /**
+   * `undefined`/`null` lists top-level tasks. A task id lists its direct
+   * children. The main TODO'S page never shows a child as a root.
+   */
+  parentId?: string | null
 }
 
 export interface ShoppingViewFilter {
@@ -72,7 +78,9 @@ export function filterTodos<T extends Todo>(todos: T[], filter: TodoViewFilter):
   const today = todayISO()
   const dueDays = filter.dueDays ?? 3
   const query = filter.query
+  const parentId = filter.parentId ?? null
   return todos.filter((todo) => {
+    if ((todo.parent_id ?? null) !== parentId) return false
     if (!matchesTagFilter(todo.tags, filter.tag)) return false
     if (!matchesQuery(`${todo.title} ${todo.details ?? ''}`, query)) return false
     switch (filter.status) {
@@ -93,7 +101,7 @@ export function filterTodos<T extends Todo>(todos: T[], filter: TodoViewFilter):
 
 export function computeTodoFilterCounts(
   todos: Todo[],
-  filter: Pick<TodoViewFilter, 'tag' | 'query' | 'dueDays'>,
+  filter: Pick<TodoViewFilter, 'tag' | 'query' | 'dueDays' | 'parentId'>,
   options: { today?: string; dueDays?: number } = {},
 ): Counts {
   const base = filterTodos(todos, { status: 'all', ...filter })
@@ -103,7 +111,7 @@ export function computeTodoFilterCounts(
   })
 }
 
-export function sortTodos<T extends Todo>(todos: T[]): T[] {
+function sortByDue<T extends Todo>(todos: T[]): T[] {
   return [...todos].sort((a, b) => {
     if (a.done !== b.done) return a.done ? 1 : -1
     if (!a.done) {
@@ -116,6 +124,13 @@ export function sortTodos<T extends Todo>(todos: T[]): T[] {
     const bDone = b.done_at ?? b.updated_at
     return aDone > bDone ? -1 : 1
   })
+}
+
+export function sortTodos<T extends Todo>(
+  todos: T[],
+  mode: 'position' | 'due' = 'position',
+): T[] {
+  return mode === 'due' ? sortByDue(todos) : sortByPosition(todos)
 }
 
 export function computeShoppingCounts(

@@ -4,6 +4,11 @@ export interface Todo {
   tags: string[]
   details?: string
   due_date?: string | null
+  parent_id: string | null
+  position: number
+  children_total: number
+  children_open: number
+  children_done: number
   done: boolean
   created_at: string
   updated_at: string
@@ -210,6 +215,12 @@ export interface CreateTodoInput {
   details?: string
   due_date?: string | null
   done?: boolean
+  parent_id?: string | null
+}
+
+export interface MoveTodoInput {
+  parent_id: string | null
+  position: number
 }
 
 export interface UpdateTodoInput {

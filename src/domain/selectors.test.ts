@@ -9,6 +9,7 @@ import {
   filterShopping,
   filterTodos,
   groupShoppingByTag,
+  sortTodos,
   UNTAGGED_TAG,
 } from './selectors'
 import type { ShoppingItem, Todo } from './types'
@@ -17,6 +18,11 @@ const todo = (id: string, overrides: Partial<Todo> = {}): Todo => ({
   id,
   title: id,
   tags: [],
+  parent_id: null,
+  position: 0,
+  children_total: 0,
+  children_open: 0,
+  children_done: 0,
   done: false,
   created_at: '2026-11-29T10:00:00Z',
   updated_at: '2026-11-29T10:00:00Z',
@@ -94,6 +100,37 @@ describe('selectors', () => {
     expect(defaultTagsForFilter(UNTAGGED_TAG)).toEqual([])
     expect(defaultTagsForFilter('frescos')).toEqual(['frescos'])
     expect(defaultTagsForFilter(' Frescos ')).toEqual(['frescos'])
+  })
+
+  it('keeps children out of the root list and scopes counts to a parent', () => {
+    const todos = [
+      todo('root', { position: 0 }),
+      todo('child-open', { parent_id: 'root', position: 1 }),
+      todo('child-done', { parent_id: 'root', position: 0, done: true }),
+      todo('other-root', { position: 1 }),
+    ]
+    expect(filterTodos(todos, { status: 'all' }).map((row) => row.id)).toEqual([
+      'root',
+      'other-root',
+    ])
+    expect(
+      sortTodos(filterTodos(todos, { status: 'all', parentId: 'root' })).map(
+        (row) => row.id,
+      ),
+    ).toEqual(['child-done', 'child-open'])
+    expect(computeTodoFilterCounts(todos, { parentId: 'root' })).toMatchObject({
+      open: 1,
+      done: 1,
+      total: 2,
+    })
+  })
+
+  it('sorts todo rows by manual position instead of due date', () => {
+    const todos = [
+      todo('later', { position: 1, due_date: '2026-11-29' }),
+      todo('first', { position: 0, due_date: '2026-12-30' }),
+    ]
+    expect(sortTodos(todos).map((row) => row.id)).toEqual(['first', 'later'])
   })
 
   it('computes shopping counts and MXN totals', () => {
