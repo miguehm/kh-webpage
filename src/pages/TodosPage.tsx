@@ -7,6 +7,7 @@ import { PageHeader } from '../components/layout/PageHeader'
 import { SyncStatus } from '../components/layout/SyncStatus'
 import { Button } from '../components/ui/button'
 import { EmptyState } from '../components/ui/empty-state'
+import { Fab } from '../components/ui/fab'
 import { Skeleton } from '../components/ui/skeleton'
 import { SubtaskPickerSheet } from '../features/todos/SubtaskPickerSheet'
 import { TodoActionsMenu } from '../features/todos/TodoActionsMenu'
@@ -153,12 +154,11 @@ export function TodosPage() {
             : t('todos.allDone')
         }
         title={t('todos.title')}
-        actions={
-          <Button size="sm" variant="outline" onClick={openNew}>
-            <Plus aria-hidden className="h-4 w-4" />
-            {t('todos.newTask')}
-          </Button>
-        }
+      />
+      <Fab
+        aria-label={t('todos.editor.newTitle')}
+        onClick={openNew}
+        hidden={editorOpen || detailOpen || pickerOpen}
       />
       <SyncStatus />
 

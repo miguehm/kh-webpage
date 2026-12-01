@@ -140,7 +140,6 @@ const en = {
     scope: {
       back: 'Back to tasks',
       eyebrow: '{{done}} of {{total}} done',
-      newSubtask: 'New subtask',
       addSubtask: 'Add subtask',
       emptyTitle: 'No subtasks yet',
       emptyDescription: 'Break this task into smaller steps.',

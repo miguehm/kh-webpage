@@ -48,6 +48,8 @@
   color-scheme: light;
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-top: env(safe-area-inset-top, 0px);
+  /* Bottom nav: 70 px of content + its pb-safe padding. */
+  --nav-height: calc(4.375rem + max(0.75rem, var(--safe-bottom)));
 }
 
 .dark {
@@ -212,6 +214,16 @@
 
   .pb-safe {
     padding-bottom: max(0.75rem, var(--safe-bottom));
+  }
+
+  /* Floating action button sits 16 px above the bottom nav. */
+  .fab-offset {
+    bottom: calc(var(--nav-height) + 1rem);
+  }
+
+  /* Room for the nav + FAB so the last row and its menu stay reachable. */
+  .pb-shell {
+    padding-bottom: calc(var(--nav-height) + 6rem);
   }
 
   .pt-safe {

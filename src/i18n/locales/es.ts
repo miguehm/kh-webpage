@@ -142,7 +142,6 @@ const es: Messages = {
     scope: {
       back: 'Volver a tareas',
       eyebrow: '{{done}} de {{total}} hechas',
-      newSubtask: 'Nueva subtarea',
       addSubtask: 'Añadir subtarea',
       emptyTitle: 'Aún no hay subtareas',
       emptyDescription: 'Divide esta tarea en pasos más pequeños.',

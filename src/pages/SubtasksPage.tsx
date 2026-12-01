@@ -8,6 +8,7 @@ import { PageHeader } from '../components/layout/PageHeader'
 import { SyncStatus } from '../components/layout/SyncStatus'
 import { Button } from '../components/ui/button'
 import { EmptyState } from '../components/ui/empty-state'
+import { Fab } from '../components/ui/fab'
 import { IconButton } from '../components/ui/icon-button'
 import { Skeleton } from '../components/ui/skeleton'
 import { SubtaskPickerSheet } from '../features/todos/SubtaskPickerSheet'
@@ -161,6 +162,7 @@ export function SubtasksPage() {
   if (!parent) return null
 
   const hasFilters = status !== SCOPE_DEFAULT_STATUS || query !== ''
+  const atLimit = Math.max(counts.total, parent.children_total ?? 0) >= MAX_SUBTASKS
 
   return (
     <>
@@ -168,17 +170,12 @@ export function SubtasksPage() {
         eyebrow={t('todos.scope.eyebrow', { done: counts.done, total: counts.total })}
         title={parent.title}
         leading={back}
-        actions={
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={openNew}
-            disabled={Math.max(counts.total, parent.children_total ?? 0) >= MAX_SUBTASKS}
-          >
-            <Plus aria-hidden className="h-4 w-4" />
-            {t('todos.scope.newSubtask')}
-          </Button>
-        }
+      />
+      <Fab
+        aria-label={t('todos.editor.newSubtaskTitle')}
+        onClick={openNew}
+        disabled={atLimit}
+        hidden={editorOpen || detailOpen || pickerOpen}
       />
       <SyncStatus />
 
@@ -213,7 +210,7 @@ export function SubtasksPage() {
                 {t('common.clear')}
               </Button>
             ) : (
-              <Button onClick={openNew}>
+              <Button onClick={openNew} disabled={atLimit}>
                 <Plus aria-hidden className="h-4 w-4" />
                 {t('todos.scope.addSubtask')}
               </Button>

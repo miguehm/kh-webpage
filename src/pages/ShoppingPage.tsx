@@ -10,6 +10,7 @@ import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { ConfirmSheet } from '../components/ui/confirm-sheet'
 import { EmptyState } from '../components/ui/empty-state'
+import { Fab } from '../components/ui/fab'
 import { IconButton } from '../components/ui/icon-button'
 import { Input } from '../components/ui/input'
 import { Progress } from '../components/ui/progress'
@@ -233,12 +234,12 @@ export function ShoppingPage() {
             : t('shopping.allDone')
         }
         title={t('shopping.title')}
-        actions={
-          <Button size="sm" variant="outline" onClick={() => openNew(quickText)}>
-            <Plus aria-hidden className="h-4 w-4" />
-            {t('shopping.add')}
-          </Button>
-        }
+      />
+      {/* Full editor, seeded with whatever is typed in the quick add field. */}
+      <Fab
+        aria-label={t('shopping.editor.newTitle')}
+        onClick={() => openNew(quickText)}
+        hidden={editorOpen || detailOpen || clearOpen}
       />
       <SyncStatus />
 
