@@ -216,7 +216,7 @@ export function filterShopping<T extends ShoppingItem>(
   })
 }
 
-export function sortShopping<T extends ShoppingItem>(items: T[]): T[] {
+export function sortShopping<T extends ShoppingItem>(items: T[], locale = 'es'): T[] {
   return [...items].sort((a, b) => {
     if (a.purchased !== b.purchased) return a.purchased ? 1 : -1
     if (!a.purchased) {
@@ -225,21 +225,24 @@ export function sortShopping<T extends ShoppingItem>(items: T[]): T[] {
       if (aTag !== bTag) {
         if (!aTag) return 1
         if (!bTag) return -1
-        return aTag.localeCompare(bTag, 'es')
+        return aTag.localeCompare(bTag, locale)
       }
       const aDue = a.due_date ?? '9999-99-99'
       const bDue = b.due_date ?? '9999-99-99'
       if (aDue !== bDue) return aDue < bDue ? -1 : 1
-      return a.title.localeCompare(b.title, 'es')
+      return a.title.localeCompare(b.title, locale)
     }
     const aPaid = a.purchased_at ?? ''
     const bPaid = b.purchased_at ?? ''
     if (aPaid !== bPaid) return aPaid > bPaid ? -1 : 1
-    return a.title.localeCompare(b.title, 'es')
+    return a.title.localeCompare(b.title, locale)
   })
 }
 
-export function groupShoppingByTag<T extends ShoppingItem>(items: T[]): Array<{
+export function groupShoppingByTag<T extends ShoppingItem>(
+  items: T[],
+  locale = 'es',
+): Array<{
   tag: string
   items: T[]
 }> {
@@ -254,7 +257,7 @@ export function groupShoppingByTag<T extends ShoppingItem>(items: T[]): Array<{
     .sort(([a], [b]) => {
       if (!a) return 1
       if (!b) return -1
-      return a.localeCompare(b, 'es')
+      return a.localeCompare(b, locale)
     })
     .map(([tag, groupItems]) => ({ tag, items: groupItems }))
 }

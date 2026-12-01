@@ -1,14 +1,16 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Plus, ShoppingBasket, SlidersHorizontal, Tag, Trash2 } from 'lucide-react'
+import { Plus, ShoppingBasket, Tag, Trash2 } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
-import { FilterToolbar } from '../components/layout/FilterToolbar'
+import { FilterToolbar, type FilterOption } from '../components/layout/FilterToolbar'
 import { PageHeader } from '../components/layout/PageHeader'
 import { SyncStatus } from '../components/layout/SyncStatus'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
+import { ConfirmSheet } from '../components/ui/confirm-sheet'
 import { EmptyState } from '../components/ui/empty-state'
+import { IconButton } from '../components/ui/icon-button'
 import { Input } from '../components/ui/input'
 import { Progress } from '../components/ui/progress'
 import { Skeleton } from '../components/ui/skeleton'
@@ -30,26 +32,33 @@ import {
   groupShoppingByTag,
   sortShopping,
 } from '../domain/selectors'
+import type { ShoppingCounts } from '../domain/types'
 import { useFormatters } from '../i18n/useFormatters'
 import { usePersistedFilters } from '../lib/usePersistedFilters'
 
-type ShoppingStatus = 'open' | 'purchased' | 'all' | 'due_soon' | 'overdue'
+/** Same order as tasks (DESIGN.md › Filtros). */
+const SHOPPING_STATUSES = ['open', 'purchased', 'all', 'due_soon', 'overdue'] as const
+type ShoppingStatus = (typeof SHOPPING_STATUSES)[number]
 
-const filtersList: Array<{ id: ShoppingStatus; labelKey: string }> = [
-  { id: 'open', labelKey: 'shopping.filters.open' },
-  { id: 'purchased', labelKey: 'shopping.filters.purchased' },
-  { id: 'all', labelKey: 'shopping.filters.all' },
-  { id: 'due_soon', labelKey: 'shopping.filters.dueSoon' },
-  { id: 'overdue', labelKey: 'shopping.filters.overdue' },
-]
+const LABEL_KEYS: Record<ShoppingStatus, string> = {
+  open: 'shopping.filters.open',
+  purchased: 'shopping.filters.purchased',
+  all: 'shopping.filters.all',
+  due_soon: 'shopping.filters.dueSoon',
+  overdue: 'shopping.filters.overdue',
+}
+
+function countFor(id: ShoppingStatus, counts: ShoppingCounts): number {
+  return id === 'all' ? counts.total : counts[id]
+}
 
 export function ShoppingPage() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { formatMXN } = useFormatters()
   const items = useLocalShopping()
   const [filters, setFilters] = usePersistedFilters<ShoppingStatus>(
     'kh.filters.shopping.v1',
-    ['open', 'purchased', 'all', 'due_soon', 'overdue'],
+    SHOPPING_STATUSES,
     'open',
   )
   const { status, tag } = filters
@@ -63,9 +72,11 @@ export function ShoppingPage() {
   const [detailOpen, setDetailOpen] = useState(false)
   const [detailId, setDetailId] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
+  const [clearOpen, setClearOpen] = useState(false)
   const [searchParams] = useSearchParams()
   const sharedText = searchParams.get('text')
   const newParam = searchParams.get('new')
+  const locale = i18n.language
 
   const selected = useMemo(
     () => items?.find((item) => item.id === detailId) ?? null,
@@ -99,26 +110,19 @@ export function ShoppingPage() {
   const filterCounts = useMemo(() => computeShoppingCounts(filterBase), [filterBase])
   const filterTotals = useMemo(() => computeShoppingTotals(filterBase), [filterBase])
   const visible = useMemo(
-    () =>
-      sortShopping(
-        filterShopping(items ?? [], {
-          status,
-          tag,
-          query,
-        }),
-      ),
-    [items, status, tag, query],
+    () => sortShopping(filterShopping(items ?? [], { status, tag, query }), locale),
+    [items, status, tag, query, locale],
   )
 
-  const pendingItems = visible.filter((item) => !item.purchased)
-  const purchasedItems = visible.filter((item) => item.purchased)
-  const groups = useMemo(() => groupShoppingByTag(pendingItems), [pendingItems])
+  const pendingItems = useMemo(() => visible.filter((item) => !item.purchased), [visible])
+  const purchasedItems = useMemo(() => visible.filter((item) => item.purchased), [visible])
+  const groups = useMemo(() => groupShoppingByTag(pendingItems, locale), [pendingItems, locale])
 
   const allTags = useMemo(() => {
     const seen = new Set<string>()
     for (const item of items ?? []) for (const value of item.tags) seen.add(value)
-    return [...seen].sort((a, b) => a.localeCompare(b, 'es'))
-  }, [items])
+    return [...seen].sort((a, b) => a.localeCompare(b, locale))
+  }, [items, locale])
   const hasUntagged = useMemo(
     () => (items ?? []).some((item) => item.tags.length === 0),
     [items],
@@ -126,9 +130,18 @@ export function ShoppingPage() {
 
   const progress =
     filterCounts.total > 0 ? (filterCounts.purchased / filterCounts.total) * 100 : 0
-  const statuses = useMemo(
-    () => filtersList.map((filter) => ({ id: filter.id, label: t(filter.labelKey) })),
-    [t],
+  const progressLabel = t('shopping.summary.progress', {
+    purchased: filterCounts.purchased,
+    total: filterCounts.total,
+  })
+  const statuses = useMemo<FilterOption<ShoppingStatus>[]>(
+    () =>
+      SHOPPING_STATUSES.map((id) => ({
+        id,
+        label: t(LABEL_KEYS[id]),
+        count: countFor(id, filterCounts),
+      })),
+    [filterCounts, t],
   )
 
   const openNew = (seed = '') => {
@@ -137,6 +150,12 @@ export function ShoppingPage() {
     setEditorOpen(true)
   }
 
+  const openDetail = (item: ShoppingView) => {
+    setDetailId(item.id)
+    setDetailOpen(true)
+  }
+
+  // The new row appears in the list: no success toast (DESIGN.md › Feedback).
   const quickAdd = async (event: React.FormEvent) => {
     event.preventDefault()
     const text = quickText.trim()
@@ -149,7 +168,6 @@ export function ShoppingPage() {
       })
       setQuickText('')
       setSkipQuickTag(false)
-      toast.success(t('shopping.toasts.added'))
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t('shopping.toasts.addFailed'))
     } finally {
@@ -188,11 +206,23 @@ export function ShoppingPage() {
     })
   }
 
-  const clearPurchased = () => {
-    if (allCounts.purchased === 0) return
-    if (!window.confirm(t('shopping.confirm.clearPurchased'))) return
-    void clearPurchasedLocal().then(() => toast.success(t('shopping.toasts.cleared')))
+  const resetFilters = () => {
+    setFilters({ status: 'open', tag: null })
+    setQuery('')
   }
+
+  const renderRows = (rows: ShoppingView[]) => (
+    <div className="rounded-xl border border-border bg-card px-4">
+      {rows.map((item) => (
+        <ShoppingRow
+          key={item.id}
+          item={item}
+          onToggle={() => toggle(item)}
+          onOpen={() => openDetail(item)}
+        />
+      ))}
+    </div>
+  )
 
   return (
     <>
@@ -204,39 +234,36 @@ export function ShoppingPage() {
         }
         title={t('shopping.title')}
         actions={
-          <Button size="sm" variant="outline" onClick={() => openNew()}>
-            <Plus className="h-4 w-4" />
+          <Button size="sm" variant="outline" onClick={() => openNew(quickText)}>
+            <Plus aria-hidden className="h-4 w-4" />
             {t('shopping.add')}
           </Button>
         }
       />
       <SyncStatus />
 
-      <section className="mb-4 rounded-xl border border-border bg-card p-4 shadow-sm">
-        <div className="flex items-end justify-between gap-3">
+      <section className="mb-4 rounded-xl border border-border bg-card px-4 py-3">
+        <div className="flex items-center justify-between gap-3">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-              {t('shopping.summary.estimated')}
-            </p>
+            <p className="text-overline">{t('shopping.summary.estimated')}</p>
             <p className="tabular mt-1 text-3xl font-semibold tracking-tight">
               {formatMXN(filterTotals.open_minor)}
             </p>
           </div>
-          <Badge variant="accent">
-            {t('shopping.summary.progress', {
-              purchased: filterCounts.purchased,
-              total: filterCounts.total,
-            })}
+          <Badge variant="accent" className="tabular">
+            {progressLabel}
           </Badge>
         </div>
-        <Progress value={progress} className="mt-4" />
-        <div className="mt-3 flex items-center justify-between text-xs text-muted-foreground">
+        <Progress value={progress} className="mt-3" aria-label={progressLabel} />
+        <div className="mt-2 flex items-center justify-between text-xs text-muted-foreground">
           <span>
             {filterTotals.unpriced_open > 0
               ? t('shopping.summary.unpriced', { count: filterTotals.unpriced_open })
               : t('shopping.summary.allPriced')}
           </span>
-          <span>{t('shopping.summary.total', { amount: formatMXN(filterTotals.total_minor) })}</span>
+          <span className="tabular">
+            {t('shopping.summary.total', { amount: formatMXN(filterTotals.total_minor) })}
+          </span>
         </div>
       </section>
 
@@ -246,21 +273,19 @@ export function ShoppingPage() {
             value={quickText}
             onChange={(event) => setQuickText(event.target.value)}
             placeholder={t('shopping.quickAddPlaceholder')}
+            aria-label={t('shopping.quickAddPlaceholder')}
+            enterKeyHint="done"
             className="h-11 flex-1"
             maxLength={300}
           />
-          <Button type="submit" size="icon" disabled={adding || !quickText.trim()} aria-label={t('shopping.add')}>
-            <Plus className="h-4 w-4" />
-          </Button>
-          <Button
-            type="button"
-            size="icon"
-            variant="outline"
-            onClick={() => openNew(quickText)}
-            aria-label={t('shopping.addWithDetails')}
+          <IconButton
+            type="submit"
+            variant="default"
+            disabled={adding || !quickText.trim()}
+            aria-label={t('shopping.add')}
           >
-            <SlidersHorizontal className="h-4 w-4" />
-          </Button>
+            <Plus aria-hidden className="h-4 w-4" />
+          </IconButton>
         </div>
 
         {inheritedTag && (
@@ -268,9 +293,9 @@ export function ShoppingPage() {
             type="button"
             onClick={() => setSkipQuickTag((value) => !value)}
             aria-pressed={!skipQuickTag}
-            className="group flex min-h-9 w-fit items-center gap-1.5 rounded-md px-1 text-[11px] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="group flex min-h-11 w-fit items-center gap-1.5 rounded-md px-1 text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <Tag className="h-3 w-3 shrink-0" />
+            <Tag aria-hidden className="h-3 w-3 shrink-0" />
             <span>
               {skipQuickTag
                 ? t('common.untagged')
@@ -297,10 +322,7 @@ export function ShoppingPage() {
         onTag={(next) => setFilters((current) => ({ ...current, tag: next }))}
         hasUntagged={hasUntagged}
         active={status !== 'open' || tag !== null || query !== ''}
-        onReset={() => {
-          setFilters({ status: 'open', tag: null })
-          setQuery('')
-        }}
+        onReset={resetFilters}
       />
 
       {items === undefined ? (
@@ -311,7 +333,7 @@ export function ShoppingPage() {
         </div>
       ) : visible.length === 0 ? (
         <EmptyState
-          icon={<ShoppingBasket className="h-6 w-6" />}
+          icon={<ShoppingBasket aria-hidden className="h-6 w-6" />}
           title={
             query || tag
               ? t('shopping.empty.noResultsTitle')
@@ -325,65 +347,45 @@ export function ShoppingPage() {
               : t('shopping.empty.openDescription')
           }
           action={
-            !query && !tag ? (
+            query || tag ? (
+              <Button variant="outline" onClick={resetFilters}>
+                {t('common.clear')}
+              </Button>
+            ) : (
               <Button onClick={() => openNew()}>
-                <Plus className="h-4 w-4" />
+                <Plus aria-hidden className="h-4 w-4" />
                 {t('shopping.empty.addAction')}
               </Button>
-            ) : undefined
+            )
           }
         />
       ) : (
         <div className="space-y-6">
           {groups.map((group) => (
             <section key={group.tag || 'sin-tag'}>
-              <h2 className="mb-2 px-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+              <h2 className="text-overline mb-2 px-1">
                 {group.tag ? `#${group.tag}` : t('common.untagged')}
               </h2>
-              <div className="rounded-xl border border-border bg-card px-4 shadow-sm">
-                {group.items.map((item) => (
-                  <ShoppingRow
-                    key={item.id}
-                    item={item}
-                    onToggle={() => toggle(item)}
-                    onOpen={() => {
-                      setDetailId(item.id)
-                      setDetailOpen(true)
-                    }}
-                  />
-                ))}
-              </div>
+              {renderRows(group.items)}
             </section>
           ))}
 
           {purchasedItems.length > 0 && (
             <section>
-              <div className="mb-2 flex items-center justify-between px-1">
-                <h2 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-                  {t('shopping.sections.purchased')}
-                </h2>
-                <button
+              <div className="mb-1 flex items-center justify-between px-1">
+                <h2 className="text-overline">{t('shopping.sections.purchased')}</h2>
+                <Button
                   type="button"
-                  onClick={clearPurchased}
-                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-destructive"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setClearOpen(true)}
+                  className="-mr-2 text-destructive"
                 >
-                  <Trash2 className="h-3 w-3" />
+                  <Trash2 aria-hidden className="h-3.5 w-3.5" />
                   {t('shopping.sections.clear')}
-                </button>
+                </Button>
               </div>
-              <div className="rounded-xl border border-border bg-card px-4 shadow-sm">
-                {purchasedItems.map((item) => (
-                  <ShoppingRow
-                    key={item.id}
-                    item={item}
-                    onToggle={() => toggle(item)}
-                    onOpen={() => {
-                      setDetailId(item.id)
-                      setDetailOpen(true)
-                    }}
-                  />
-                ))}
-              </div>
+              {renderRows(purchasedItems)}
             </section>
           )}
         </div>
@@ -410,6 +412,17 @@ export function ShoppingPage() {
         initialText={editorSeed}
         initialTag={inheritedTag}
         onSaved={() => setQuickText('')}
+      />
+
+      <ConfirmSheet
+        open={clearOpen}
+        onOpenChange={setClearOpen}
+        title={t('shopping.confirm.clearPurchased')}
+        description={t('shopping.confirm.clearPurchasedDescription', {
+          count: allCounts.purchased,
+        })}
+        confirmLabel={t('shopping.confirm.clearPurchasedAction')}
+        onConfirm={() => clearPurchasedLocal().then(() => undefined)}
       />
     </>
   )
