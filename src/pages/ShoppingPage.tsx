@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Plus, ShoppingBasket, Tag, Trash2 } from 'lucide-react'
+import { CornerDownLeft, Plus, ShoppingBasket, Tag, Trash2 } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { FilterToolbar, type FilterOption } from '../components/layout/FilterToolbar'
@@ -11,7 +11,6 @@ import { Button } from '../components/ui/button'
 import { ConfirmSheet } from '../components/ui/confirm-sheet'
 import { EmptyState } from '../components/ui/empty-state'
 import { Fab } from '../components/ui/fab'
-import { IconButton } from '../components/ui/icon-button'
 import { Input } from '../components/ui/input'
 import { Progress } from '../components/ui/progress'
 import { Skeleton } from '../components/ui/skeleton'
@@ -66,6 +65,7 @@ export function ShoppingPage() {
   const inheritedTag = defaultTagsForFilter(tag)[0] ?? null
   const [query, setQuery] = useState('')
   const [quickText, setQuickText] = useState('')
+  const quickInput = useRef<HTMLInputElement>(null)
   const [skipQuickTag, setSkipQuickTag] = useState(false)
   const [editorOpen, setEditorOpen] = useState(false)
   const [editing, setEditing] = useState<ShoppingView | null>(null)
@@ -169,6 +169,8 @@ export function ShoppingPage() {
       })
       setQuickText('')
       setSkipQuickTag(false)
+      // Keep the keyboard up for the next item, even after tapping the icon.
+      quickInput.current?.focus()
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t('shopping.toasts.addFailed'))
     } finally {
@@ -269,24 +271,29 @@ export function ShoppingPage() {
       </section>
 
       <form onSubmit={quickAdd} className="mb-4 space-y-1.5">
-        <div className="flex items-center gap-2">
+        {/* Enter saves. No "+" of its own: the FAB is the only add button. */}
+        <div className="relative">
           <Input
+            ref={quickInput}
             value={quickText}
             onChange={(event) => setQuickText(event.target.value)}
             placeholder={t('shopping.quickAddPlaceholder')}
             aria-label={t('shopping.quickAddPlaceholder')}
             enterKeyHint="done"
-            className="h-11 flex-1"
+            className={quickText.trim() ? 'h-11 pr-12' : 'h-11'}
             maxLength={300}
           />
-          <IconButton
-            type="submit"
-            variant="default"
-            disabled={adding || !quickText.trim()}
-            aria-label={t('shopping.add')}
-          >
-            <Plus aria-hidden className="h-4 w-4" />
-          </IconButton>
+          {quickText.trim() && (
+            <button
+              type="submit"
+              disabled={adding}
+              aria-label={t('shopping.add')}
+              title={t('shopping.add')}
+              className="absolute inset-y-0 right-0 grid w-11 place-items-center rounded-r-md text-primary transition-colors hover:bg-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+            >
+              <CornerDownLeft aria-hidden className="h-4 w-4" />
+            </button>
+          )}
         </div>
 
         {inheritedTag && (

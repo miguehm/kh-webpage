@@ -197,7 +197,8 @@
     color: var(--color-muted-foreground);
   }
 
-  /* Extends the hit area to 44 x 44 px without changing the visual size. */
+  /* Extends the hit area to 44 x 44 px without changing the visual size.
+     It sets position: relative, so never combine it with absolute/fixed. */
   .touch-target {
     position: relative;
   }
