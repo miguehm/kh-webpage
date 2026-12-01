@@ -6,13 +6,16 @@ export function PageHeader({
   eyebrow,
   title,
   actions,
+  leading,
 }: {
   eyebrow?: string
   title: string
   actions?: ReactNode
+  leading?: ReactNode
 }) {
   return (
     <header className="flex items-start justify-between gap-3 pb-5 pt-3">
+      {leading}
       <div className="min-w-0">
         <div className="mb-3 flex items-center gap-2">
           <Logo />
@@ -22,7 +25,7 @@ export function PageHeader({
             </span>
           )}
         </div>
-        <h1 className="font-display text-[2.6rem] leading-[0.95] tracking-tight">
+        <h1 className="break-words font-display text-[2.6rem] leading-[0.95] tracking-tight">
           {title}
         </h1>
       </div>

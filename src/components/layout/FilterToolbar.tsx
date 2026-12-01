@@ -25,6 +25,7 @@ export function FilterToolbar<S extends string>({
   onReset,
   active,
   trailing,
+  showTags = true,
 }: {
   search: string
   onSearch: (value: string) => void
@@ -39,6 +40,7 @@ export function FilterToolbar<S extends string>({
   onReset: () => void
   active: boolean
   trailing?: ReactNode
+  showTags?: boolean
 }) {
   const { t } = useTranslation()
   return (
@@ -100,7 +102,7 @@ export function FilterToolbar<S extends string>({
         ))}
       </div>
 
-      {(tags.length > 0 || hasUntagged || tag === UNTAGGED_TAG) && (
+      {showTags && (tags.length > 0 || hasUntagged || tag === UNTAGGED_TAG) && (
         <div className="no-scrollbar -mx-1 mt-2 flex gap-1.5 overflow-x-auto px-1">
           <button
             type="button"

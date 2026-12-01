@@ -7,11 +7,13 @@ import { AppShell } from './components/layout/AppShell'
 import { OnboardingPage } from './pages/OnboardingPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { ShoppingPage } from './pages/ShoppingPage'
+import { SubtasksPage } from './pages/SubtasksPage'
 import { TodosPage } from './pages/TodosPage'
 import { startSync } from './sync/engine'
 import { requestPersistence } from './platform/storage'
 import { setupBackgroundSync } from './platform/backgroundTask'
 import { configureSyncChannel } from './platform/notifications'
+import { useAndroidBackButton } from './platform/backButton'
 
 function Splash() {
   return (
@@ -26,6 +28,7 @@ function Splash() {
 
 export function App() {
   const { i18n, t } = useTranslation()
+  useAndroidBackButton()
   const hydrated = useAuthStore((state) => state.hydrated)
   const authEnabled = useAuthStore((state) => state.authEnabled)
   const status = useAuthStore((state) => state.status)
@@ -70,6 +73,7 @@ export function App() {
           <Route index element={<Navigate to="/shopping" replace />} />
           <Route path="shopping" element={<ShoppingPage />} />
           <Route path="todos" element={<TodosPage />} />
+          <Route path="todos/:taskId" element={<SubtasksPage />} />
           <Route path="settings" element={<SettingsPage />} />
           <Route path="*" element={<Navigate to="/shopping" replace />} />
         </Route>

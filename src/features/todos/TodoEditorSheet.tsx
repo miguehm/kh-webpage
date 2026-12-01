@@ -1,8 +1,15 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Tag, Trash2 } from 'lucide-react'
-import { createTodoLocal, deleteTodoLocal, updateTodoLocal } from '../../db/todos'
+import {
+  TodoChildLimitError,
+  TodoHasChildrenError,
+  createTodoLocal,
+  deleteTodoLocal,
+  restoreTodoLocal,
+  updateTodoLocal,
+} from '../../db/todos'
 import type { TodoView } from '../../db/hooks'
 import { normalizeTags, toggleTag } from '../../domain/tags'
 import { Button } from '../../components/ui/button'
@@ -19,25 +26,33 @@ import {
   SheetTitle,
 } from '../../components/ui/sheet'
 
+const MAX_TAGS = 10
+
 function parseTagInput(input: string): string[] {
   return normalizeTags(
     input
       .split(/[,\s]+/)
       .map((tag) => tag.replace(/^#/, '').trim())
       .filter(Boolean),
-  )
+  ).slice(0, MAX_TAGS)
 }
 
 export function TodoEditorSheet({
   open,
   onOpenChange,
   todo,
+  parent,
   initialTag,
+  initialTags,
+  childrenTotal = 0,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   todo?: TodoView | null
+  parent?: TodoView | null
   initialTag?: string | null
+  initialTags?: string[]
+  childrenTotal?: number
 }) {
   const { t } = useTranslation()
   const [text, setText] = useState('')
@@ -45,16 +60,23 @@ export function TodoEditorSheet({
   const [details, setDetails] = useState('')
   const [dueDate, setDueDate] = useState('')
   const [saving, setSaving] = useState(false)
+  const initialTagsKey = useMemo(() => (initialTags ?? []).join(', '), [initialTags])
   const seededTag =
     !todo && initialTag && parseTagInput(tags).includes(initialTag) ? initialTag : null
 
   useEffect(() => {
     if (!open) return
     setText(todo?.title ?? '')
-    setTags(todo ? todo.tags.join(', ') : (initialTag ?? ''))
+    setTags(todo ? todo.tags.join(', ') : initialTagsKey)
     setDetails(todo?.details ?? '')
     setDueDate(todo?.due_date ?? '')
-  }, [open, todo, initialTag])
+  }, [open, todo, initialTagsKey])
+
+  const errorMessage = (error: unknown) => {
+    if (error instanceof TodoHasChildrenError) return t('todos.toasts.hasChildren')
+    if (error instanceof TodoChildLimitError) return t('todos.toasts.childLimit')
+    return error instanceof Error ? error.message : t('todos.toasts.saveFailed')
+  }
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault()
@@ -71,12 +93,12 @@ export function TodoEditorSheet({
         await updateTodoLocal(todo.id, input)
         toast.success(t('todos.toasts.updated'))
       } else {
-        await createTodoLocal(input)
+        await createTodoLocal({ ...input, parent_id: parent?.id ?? null })
         toast.success(t('todos.toasts.saved'))
       }
       onOpenChange(false)
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : t('todos.toasts.saveFailed'))
+      toast.error(errorMessage(error))
     } finally {
       setSaving(false)
     }
@@ -84,20 +106,24 @@ export function TodoEditorSheet({
 
   const remove = async () => {
     if (!todo) return
+    if (Math.max(todo.children_total ?? 0, childrenTotal) > 0) {
+      toast.error(t('todos.toasts.hasChildren'))
+      return
+    }
     const snapshot = todo
-    await deleteTodoLocal(todo.id)
+    try {
+      await deleteTodoLocal(todo.id)
+    } catch (error) {
+      toast.error(errorMessage(error))
+      return
+    }
     onOpenChange(false)
     toast(t('todos.toasts.deleted'), {
       action: {
         label: t('common.undo'),
         onClick: () => {
-          void createTodoLocal({
-            id: snapshot.id,
-            text: snapshot.title,
-            tags: snapshot.tags,
-            details: snapshot.details,
-            due_date: snapshot.due_date,
-            done: snapshot.done,
+          void restoreTodoLocal(snapshot).catch((error: unknown) => {
+            toast.error(errorMessage(error))
           })
         },
       },
@@ -108,8 +134,18 @@ export function TodoEditorSheet({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent>
         <SheetHeader>
-          <SheetTitle>{todo ? t('todos.editor.editTitle') : t('todos.editor.newTitle')}</SheetTitle>
-          <SheetDescription>{t('todos.editor.description')}</SheetDescription>
+          <SheetTitle>
+            {todo
+              ? t('todos.editor.editTitle')
+              : parent
+                ? t('todos.editor.newSubtaskTitle')
+                : t('todos.editor.newTitle')}
+          </SheetTitle>
+          <SheetDescription>
+            {parent
+              ? t('todos.editor.subtaskDescription', { title: parent.title })
+              : t('todos.editor.description')}
+          </SheetDescription>
         </SheetHeader>
 
         <form onSubmit={submit} className="space-y-4">

@@ -1,7 +1,8 @@
-import { CalendarDays, CheckCircle2, Circle, Pencil, Trash2 } from 'lucide-react'
+import { CalendarDays, CheckCircle2, Circle, ListTree, Pencil, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { TodoView } from '../../db/hooks'
 import { isOverdue } from '../../domain/dates'
+import type { ChildCounts } from '../../domain/todoHierarchy'
 import { useFormatters } from '../../i18n/useFormatters'
 import { Badge } from '../../components/ui/badge'
 import { Button } from '../../components/ui/button'
@@ -19,16 +20,20 @@ export function TodoDetailSheet({
   open,
   onOpenChange,
   todo,
+  progress,
   onEdit,
   onToggle,
   onDelete,
+  onOpenSubtasks,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   todo: TodoView | null
+  progress?: ChildCounts
   onEdit: () => void
   onToggle: () => void
   onDelete: () => void
+  onOpenSubtasks?: () => void
 }) {
   const { t } = useTranslation()
   const { formatDateTime, formatDueDate } = useFormatters()
@@ -53,6 +58,12 @@ export function TodoDetailSheet({
                   : t('todos.detail.pending')}
             </Badge>
             {todo.hasPending && <Badge variant="default">{t('common.unsynced')}</Badge>}
+            {progress && progress.total > 0 && (
+              <Badge variant={progress.done === progress.total ? 'accent' : 'outline'}>
+                <ListTree className="mr-1 h-3 w-3" />
+                {progress.done}/{progress.total}
+              </Badge>
+            )}
           </div>
           <SheetTitle>{todo.title}</SheetTitle>
           <SheetDescription>
@@ -109,6 +120,12 @@ export function TodoDetailSheet({
             <Trash2 className="h-4 w-4" />
             {t('common.delete')}
           </Button>
+          {onOpenSubtasks && progress && progress.total > 0 && (
+            <Button type="button" variant="secondary" onClick={onOpenSubtasks}>
+              <ListTree className="h-4 w-4" />
+              {t('todos.row.openSubtasks')}
+            </Button>
+          )}
           <Button type="button" variant="outline" onClick={onToggle}>
             {todo.done ? t('todos.detail.markPending') : t('todos.detail.markDone')}
           </Button>

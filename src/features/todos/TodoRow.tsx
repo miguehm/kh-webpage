@@ -1,23 +1,33 @@
-import { CalendarDays, Check, ChevronRight } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { CalendarDays, Check, ListTree } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { TodoView } from '../../db/hooks'
 import { isOverdue } from '../../domain/dates'
+import type { ChildCounts } from '../../domain/todoHierarchy'
 import { useFormatters } from '../../i18n/useFormatters'
 import { cn } from '../../lib/cn'
 import { Badge } from '../../components/ui/badge'
 
 export function TodoRow({
   todo,
+  progress,
   onToggle,
   onOpen,
+  onOpenSubtasks,
+  actions,
 }: {
   todo: TodoView
+  progress?: ChildCounts
   onToggle: () => void
   onOpen: () => void
+  onOpenSubtasks?: () => void
+  actions?: ReactNode
 }) {
   const { t } = useTranslation()
   const { formatDueDate } = useFormatters()
   const overdue = !todo.done && isOverdue(todo.due_date)
+  const hasProgress = Boolean(progress && progress.total > 0)
+
   return (
     <article className="flex items-start gap-3 border-b border-border/70 py-3 last:border-b-0">
       <button
@@ -82,7 +92,25 @@ export function TodoRow({
         )}
       </button>
 
-      <ChevronRight className="mt-2 h-4 w-4 shrink-0 text-muted-foreground/60" />
+      <div className="flex shrink-0 flex-col items-end gap-0.5">
+        {hasProgress && onOpenSubtasks && (
+          <button
+            type="button"
+            onClick={onOpenSubtasks}
+            aria-label={t('todos.row.openSubtasksProgress', {
+              done: progress?.done ?? 0,
+              total: progress?.total ?? 0,
+            })}
+            className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-full"
+          >
+            <Badge variant={progress?.done === progress?.total ? 'accent' : 'outline'}>
+              <ListTree className="mr-1 h-3 w-3" />
+              {progress?.done ?? 0}/{progress?.total ?? 0}
+            </Badge>
+          </button>
+        )}
+        {actions}
+      </div>
     </article>
   )
 }
