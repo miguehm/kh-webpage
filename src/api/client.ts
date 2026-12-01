@@ -5,6 +5,7 @@ import type {
   ClearPurchasedResponse,
   CreateShoppingItemInput,
   CreateTodoInput,
+  MoveTodoInput,
   ShoppingIndexResponse,
   ShoppingItem,
   StatusResponse,
@@ -108,6 +109,23 @@ export async function patchTodo(
     body: patch,
     ifMatch: etag,
   })
+  if (!result.data) throw new ApiError(i18n.t('errors.unknown'))
+  return result.data
+}
+
+export async function moveTodo(
+  id: string,
+  move: MoveTodoInput,
+  etag: string,
+): Promise<Todo> {
+  const result = await optionalAuthRequest<Todo>(
+    `/todos/tasks/${encodeURIComponent(id)}/move`,
+    {
+      method: 'POST',
+      body: move,
+      ifMatch: etag,
+    },
+  )
   if (!result.data) throw new ApiError(i18n.t('errors.unknown'))
   return result.data
 }

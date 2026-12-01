@@ -8,6 +8,7 @@ import {
   getTodo,
   listShopping,
   listTodos,
+  moveTodo,
   patchShoppingItem,
   patchTodo,
   revisionEtag,
@@ -31,6 +32,7 @@ import {
   applyServerTodo,
   pruneTodos,
   removeTodoLocal,
+  revertTodoDelete,
   saveServerTodos,
 } from '../db/todos'
 import type {
@@ -77,6 +79,7 @@ async function pullTodos(): Promise<void> {
   let offset = 0
   let pages = 0
   let firstEtag: string | null = null
+  let schema: number | null = null
   const all: Todo[] = []
 
   while (pages < MAX_PAGES) {
@@ -90,6 +93,9 @@ async function pullTodos(): Promise<void> {
     if (result.notModified) return
     if (!result.data) return
     if (offset === 0) firstEtag = result.etag
+    if (schema === null && typeof result.data.schema_version === 'number') {
+      schema = result.data.schema_version
+    }
     all.push(...result.data.items)
     pages += 1
     if (!result.data.has_more || result.data.next_offset == null) break
@@ -98,6 +104,7 @@ async function pullTodos(): Promise<void> {
 
   await saveServerTodos(all)
   await pruneTodos(new Set(all.map((todo) => todo.id)))
+  if (schema !== null) await setMeta('todos.schema', String(schema))
   await setMeta('todos.pages', String(Math.max(1, pages)))
   await setMeta('todos.lastSync', new Date().toISOString())
   if (firstEtag) await setMeta('todos.etag', firstEtag)
@@ -138,6 +145,9 @@ async function pullShopping(): Promise<void> {
 function keysForOp(op: OutboxOp): string[] {
   if (op.type === 'update') {
     return [...Object.keys(op.patch ?? {}), 'updated_at', 'done_at']
+  }
+  if (op.type === 'move') {
+    return ['parent_id', 'position', 'updated_at']
   }
   if (op.type === 'purchase') {
     return ['purchased', 'purchased_at', 'updated_at']
@@ -188,6 +198,17 @@ async function pushOne(op: OutboxOp): Promise<void> {
       const server = await patchTodo(
         op.entityId,
         patch,
+        revisionEtag(op.baseRevision ?? 1),
+      )
+      await applyServerResult(op, server)
+      return
+    }
+    case 'todo.move': {
+      const move = op.move
+      if (!move) throw new ApiError(i18n.t('errors.unknown'))
+      const server = await moveTodo(
+        op.entityId,
+        move,
         revisionEtag(op.baseRevision ?? 1),
       )
       await applyServerResult(op, server)
@@ -264,7 +285,12 @@ async function reconcile(op: OutboxOp, error: ApiError): Promise<void> {
   }
 
   if (op.rebased && op.type !== 'delete') {
-    await recordConflict(op, error.code, op.patch ?? op.payload ?? op.purchased, current)
+    await recordConflict(
+      op,
+      error.code,
+      op.patch ?? op.payload ?? op.move ?? op.purchased,
+      current,
+    )
     if (op.entity === 'todo') {
       await applyServerTodo(current as Todo, { clearKeys: keysForOp(op) })
     } else {
@@ -333,7 +359,39 @@ async function pushOutbox(): Promise<number> {
         await scheduleRetry(op)
         throw error
       }
-      await recordConflict(op, errorMessage(error), op.patch ?? op.payload, null)
+      if (
+        error instanceof ApiError &&
+        error.code === 'has_children' &&
+        op.entity === 'todo' &&
+        op.type === 'delete'
+      ) {
+        await revertTodoDelete(op.entityId)
+        await recordConflict(op, error.code, { deleted: true }, null)
+        await deleteOp(op)
+        continue
+      }
+      if (
+        error instanceof ApiError &&
+        op.entity === 'todo' &&
+        op.type === 'create' &&
+        error.field === 'parent_id'
+      ) {
+        await removeTodoLocal(op.entityId)
+        await recordConflict(op, error.code, op.payload, null)
+        await deleteOp(op)
+        continue
+      }
+      if (error instanceof ApiError && op.entity === 'todo' && op.type === 'move') {
+        try {
+          const current = await getTodo(op.entityId)
+          await applyServerTodo(current, {
+            clearKeys: ['parent_id', 'position', 'updated_at'],
+          })
+        } catch {
+          // The pull after the failed push will restore the server order.
+        }
+      }
+      await recordConflict(op, errorMessage(error), op.patch ?? op.payload ?? op.move, null)
       await deleteOp(op)
     }
   }
