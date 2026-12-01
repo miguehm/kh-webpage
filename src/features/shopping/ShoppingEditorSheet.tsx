@@ -8,7 +8,7 @@ import {
   updateShoppingLocal,
 } from '../../db/shopping'
 import type { ShoppingView } from '../../db/hooks'
-import { normalizeTags, toggleTag } from '../../domain/tags'
+import { MAX_TAGS, parseTagInput, tagInputOverflows, toggleTag } from '../../domain/tags'
 import { minorToInput, parseMXNToMinor, parseQuantityInput } from '../../domain/money'
 import { useFormatters } from '../../i18n/useFormatters'
 import { Button } from '../../components/ui/button'
@@ -18,24 +18,39 @@ import { Label } from '../../components/ui/label'
 import { Textarea } from '../../components/ui/textarea'
 import {
   Sheet,
-  SheetClose,
   SheetContent,
   SheetDescription,
   SheetFooter,
   SheetHeader,
   SheetTitle,
 } from '../../components/ui/sheet'
+import { useDiscardGuard } from '../shared/useDiscardGuard'
 
-const UNITS = ['kg', 'g', 'l', 'ml', 'pcs', 'pack', 'box', 'bottle', 'bag', 'can']
+const UNITS = ['kg', 'g', 'l', 'ml', 'pcs', 'pack', 'box', 'bottle', 'bag', 'can'] as const
 
-function parseTagInput(input: string): string[] {
-  return normalizeTags(
-    input
-      .split(/[,\s]+/)
-      .map((tag) => tag.replace(/^#/, '').trim())
-      .filter(Boolean),
-  )
+interface ShoppingForm {
+  text: string
+  tags: string
+  details: string
+  dueDate: string
+  quantity: string
+  unit: string
+  price: string
+  purchased: boolean
 }
+
+const EMPTY_FORM: ShoppingForm = {
+  text: '',
+  tags: '',
+  details: '',
+  dueDate: '',
+  quantity: '1',
+  unit: '',
+  price: '',
+  purchased: false,
+}
+
+type FieldErrors = Partial<Record<'quantity' | 'price', string>>
 
 export function ShoppingEditorSheet({
   open,
@@ -54,63 +69,74 @@ export function ShoppingEditorSheet({
 }) {
   const { t } = useTranslation()
   const { formatMXN } = useFormatters()
-  const [text, setText] = useState('')
-  const [tags, setTags] = useState('')
-  const [details, setDetails] = useState('')
-  const [dueDate, setDueDate] = useState('')
-  const [quantity, setQuantity] = useState('1')
-  const [unit, setUnit] = useState('')
-  const [price, setPrice] = useState('')
-  const [purchased, setPurchased] = useState(false)
+  const [form, setForm] = useState<ShoppingForm>(EMPTY_FORM)
+  const [initial, setInitial] = useState<ShoppingForm>(EMPTY_FORM)
+  const [errors, setErrors] = useState<FieldErrors>({})
   const [saving, setSaving] = useState(false)
   const seededTag =
-    !item && initialTag && parseTagInput(tags).includes(initialTag) ? initialTag : null
+    !item && initialTag && parseTagInput(form.tags).includes(initialTag) ? initialTag : null
+  const dirty = open && JSON.stringify(form) !== JSON.stringify(initial)
+  const { requestOpenChange, discardDialog } = useDiscardGuard(dirty, onOpenChange)
+  const pricePreview = form.price.trim() ? parseMXNToMinor(form.price) : null
 
   useEffect(() => {
     if (!open) return
-    setText(item ? item.title : (initialText ?? ''))
-    setTags(item ? item.tags.join(', ') : (initialTag ?? ''))
-    setDetails(item?.details ?? '')
-    setDueDate(item?.due_date ?? '')
-    setQuantity(item ? String(item.quantity) : '1')
-    setUnit(item?.unit ?? '')
-    setPrice(item?.price_minor != null ? minorToInput(item.price_minor) : '')
-    setPurchased(item?.purchased ?? false)
+    const next: ShoppingForm = {
+      text: item ? item.title : (initialText ?? ''),
+      tags: item ? item.tags.join(', ') : (initialTag ?? ''),
+      details: item?.details ?? '',
+      dueDate: item?.due_date ?? '',
+      quantity: item ? String(item.quantity) : '1',
+      unit: item?.unit ?? '',
+      price: item?.price_minor != null ? minorToInput(item.price_minor) : '',
+      purchased: item?.purchased ?? false,
+    }
+    setForm(next)
+    setInitial(next)
+    setErrors({})
   }, [open, item, initialText, initialTag])
+
+  const set =
+    <K extends keyof ShoppingForm>(field: K) =>
+    (value: ShoppingForm[K]) => {
+      setForm((current) => ({ ...current, [field]: value }))
+      if (field === 'quantity' || field === 'price') {
+        setErrors((current) => ({ ...current, [field]: undefined }))
+      }
+    }
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault()
-    if (!text.trim()) return
-    const parsedQuantity = parseQuantityInput(quantity)
-    if (parsedQuantity == null) {
-      toast.error(t('errors.quantityRange'))
-      return
+    if (!form.text.trim()) return
+    const parsedQuantity = parseQuantityInput(form.quantity)
+    const parsedPrice = form.price.trim() ? parseMXNToMinor(form.price) : null
+    const nextErrors: FieldErrors = {
+      quantity: parsedQuantity == null ? t('errors.quantityRange') : undefined,
+      price: form.price.trim() && parsedPrice == null ? t('errors.priceInvalid') : undefined,
     }
-    const parsedPrice = price.trim() ? parseMXNToMinor(price) : null
-    if (price.trim() && parsedPrice == null) {
-      toast.error(t('errors.priceInvalid'))
+    if (nextErrors.quantity || nextErrors.price) {
+      setErrors(nextErrors)
+      document.getElementById(nextErrors.quantity ? 'shop-qty' : 'shop-price')?.focus()
       return
     }
 
     setSaving(true)
     try {
       const input = {
-        text: text.trim(),
-        tags: parseTagInput(tags),
-        details: details.trim(),
-        due_date: dueDate || null,
-        quantity: parsedQuantity,
-        unit: unit.trim() ? unit.trim().toLowerCase() : null,
+        text: form.text.trim(),
+        tags: parseTagInput(form.tags),
+        details: form.details.trim(),
+        due_date: form.dueDate || null,
+        quantity: parsedQuantity as number,
+        unit: form.unit.trim() ? form.unit.trim().toLowerCase() : null,
         price_minor: parsedPrice,
-        purchased,
+        purchased: form.purchased,
       }
       if (item) {
         await updateShoppingLocal(item.id, input)
-        toast.success(t('shopping.toasts.updated'))
       } else {
         await createShoppingLocal(input)
         onSaved?.()
-        toast.success(t('shopping.toasts.added'))
       }
       onOpenChange(false)
     } catch (error) {
@@ -146,150 +172,180 @@ export function ShoppingEditorSheet({
   }
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent>
-        <SheetHeader>
-          <SheetTitle>{item ? t('shopping.editor.editTitle') : t('shopping.editor.newTitle')}</SheetTitle>
-          <SheetDescription>{t('shopping.editor.description')}</SheetDescription>
-        </SheetHeader>
+    <>
+      <Sheet open={open} onOpenChange={requestOpenChange}>
+        <SheetContent>
+          <SheetHeader>
+            <SheetTitle>
+              {item ? t('shopping.editor.editTitle') : t('shopping.editor.newTitle')}
+            </SheetTitle>
+            <SheetDescription>{t('shopping.editor.description')}</SheetDescription>
+          </SheetHeader>
 
-        <form onSubmit={submit} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="shop-text">{t('shopping.editor.textLabel')}</Label>
-            <Input
-              id="shop-text"
-              autoFocus
-              value={text}
-              onChange={(event) => setText(event.target.value)}
-              placeholder={t('shopping.editor.titlePlaceholder')}
-              maxLength={300}
-            />
-          </div>
-
-          <div className="grid grid-cols-[1fr_1fr] gap-3">
+          <form onSubmit={submit} noValidate className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="shop-qty">{t('shopping.editor.quantityLabel')}</Label>
+              <Label htmlFor="shop-text">{t('shopping.editor.textLabel')}</Label>
               <Input
-                id="shop-qty"
+                id="shop-text"
+                autoFocus
+                value={form.text}
+                onChange={(event) => set('text')(event.target.value)}
+                placeholder={t('shopping.editor.titlePlaceholder')}
+                maxLength={300}
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-2">
+                <Label htmlFor="shop-qty">{t('shopping.editor.quantityLabel')}</Label>
+                <Input
+                  id="shop-qty"
+                  inputMode="decimal"
+                  value={form.quantity}
+                  onChange={(event) => set('quantity')(event.target.value)}
+                  placeholder="1"
+                  aria-invalid={errors.quantity ? true : undefined}
+                  aria-describedby={errors.quantity ? 'shop-qty-error' : undefined}
+                  className={errors.quantity ? 'border-destructive' : undefined}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="shop-unit">{t('shopping.editor.unitLabel')}</Label>
+                <Input
+                  id="shop-unit"
+                  list="shopping-units"
+                  value={form.unit}
+                  onChange={(event) => set('unit')(event.target.value)}
+                  placeholder={t('shopping.editor.unitPlaceholder')}
+                  autoCapitalize="none"
+                />
+                <datalist id="shopping-units">
+                  {UNITS.map((value) => (
+                    <option key={value} value={value} label={t(`shopping.units.${value}`)} />
+                  ))}
+                </datalist>
+              </div>
+              {errors.quantity && (
+                <p id="shop-qty-error" className="col-span-2 -mt-1 text-xs font-medium text-destructive">
+                  {errors.quantity}
+                </p>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="shop-price">{t('shopping.editor.priceLabel')}</Label>
+              <Input
+                id="shop-price"
                 inputMode="decimal"
-                value={quantity}
-                onChange={(event) => setQuantity(event.target.value)}
-                placeholder="1"
+                value={form.price}
+                onChange={(event) => set('price')(event.target.value)}
+                placeholder="0.00"
+                aria-invalid={errors.price ? true : undefined}
+                aria-describedby="shop-price-hint"
+                className={errors.price ? 'border-destructive' : undefined}
               />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="shop-unit">{t('shopping.editor.unitLabel')}</Label>
-              <Input
-                id="shop-unit"
-                list="shopping-units"
-                value={unit}
-                onChange={(event) => setUnit(event.target.value)}
-                placeholder={t('shopping.editor.unitPlaceholder')}
-                autoCapitalize="none"
-              />
-              <datalist id="shopping-units">
-                {UNITS.map((value) => (
-                  <option key={value} value={value} />
-                ))}
-              </datalist>
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="shop-price">{t('shopping.editor.priceLabel')}</Label>
-            <Input
-              id="shop-price"
-              inputMode="decimal"
-              value={price}
-              onChange={(event) => setPrice(event.target.value)}
-              placeholder="0.00"
-            />
-            <p className="text-[11px] text-muted-foreground">
-              {price.trim() && parseMXNToMinor(price) != null
-                ? t('shopping.editor.pricePreview', { amount: formatMXN(parseMXNToMinor(price)) })
-                : t('shopping.editor.priceHint')}
-            </p>
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="shop-tags">{t('shopping.editor.tagsLabel')}</Label>
-            <Input
-              id="shop-tags"
-              value={tags}
-              onChange={(event) => setTags(event.target.value)}
-              placeholder={t('shopping.editor.tagsPlaceholder')}
-              autoCapitalize="none"
-            />
-            {seededTag && (
-              <p className="flex items-center gap-1 text-[11px] text-muted-foreground">
-                <Tag className="h-3 w-3 shrink-0" />
-                <span>{t('common.fromFilterTag', { tag: seededTag })}</span>
-                <button
-                  type="button"
-                  onClick={() => setTags(toggleTag(parseTagInput(tags), seededTag).join(', '))}
-                  className="font-semibold text-foreground/80 underline-offset-2 hover:underline"
-                >
-                  {t('common.remove')}
-                </button>
-              </p>
-            )}
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="shop-due">{t('shopping.editor.dueLabel')}</Label>
-            <Input
-              id="shop-due"
-              type="date"
-              value={dueDate}
-              onChange={(event) => setDueDate(event.target.value)}
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="shop-details">{t('shopping.editor.detailsLabel')}</Label>
-            <Textarea
-              id="shop-details"
-              value={details}
-              onChange={(event) => setDetails(event.target.value)}
-              placeholder={t('shopping.editor.detailsPlaceholder')}
-              rows={3}
-            />
-          </div>
-
-          <div className="flex items-center gap-3 rounded-lg border border-border bg-card px-3 py-2.5">
-            <Checkbox
-              id="shop-purchased"
-              checked={purchased}
-              onCheckedChange={(checked) => setPurchased(checked === true)}
-            />
-            <Label htmlFor="shop-purchased" className="normal-case tracking-normal">
-              {t('shopping.editor.purchasedLabel')}
-            </Label>
-          </div>
-
-          <SheetFooter>
-            {item && (
-              <Button
-                type="button"
-                variant="ghost"
-                className="text-destructive sm:mr-auto"
-                onClick={() => void remove()}
+              <p
+                id="shop-price-hint"
+                className={
+                  errors.price
+                    ? 'text-xs font-medium text-destructive'
+                    : 'text-xs text-muted-foreground'
+                }
               >
-                <Trash2 className="h-4 w-4" />
-                {t('common.delete')}
-              </Button>
-            )}
-            <SheetClose asChild>
-              <Button type="button" variant="outline">
+                {errors.price ??
+                  (pricePreview != null
+                    ? t('shopping.editor.pricePreview', { amount: formatMXN(pricePreview) })
+                    : t('shopping.editor.priceHint'))}
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="shop-tags">{t('shopping.editor.tagsLabel')}</Label>
+              <Input
+                id="shop-tags"
+                value={form.tags}
+                onChange={(event) => set('tags')(event.target.value)}
+                placeholder={t('shopping.editor.tagsPlaceholder')}
+                autoCapitalize="none"
+                aria-describedby={tagInputOverflows(form.tags) ? 'shop-tags-limit' : undefined}
+              />
+              {tagInputOverflows(form.tags) && (
+                <p id="shop-tags-limit" className="text-xs text-muted-foreground">
+                  {t('shopping.editor.tagsLimit', { max: MAX_TAGS })}
+                </p>
+              )}
+              {seededTag && (
+                <p className="flex items-center gap-1 text-xs text-muted-foreground">
+                  <Tag aria-hidden className="h-3 w-3 shrink-0" />
+                  <span>{t('common.fromFilterTag', { tag: seededTag })}</span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      set('tags')(toggleTag(parseTagInput(form.tags), seededTag).join(', '))
+                    }
+                    className="touch-target font-semibold text-foreground/80 underline-offset-2 hover:underline"
+                  >
+                    {t('common.remove')}
+                  </button>
+                </p>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="shop-due">{t('shopping.editor.dueLabel')}</Label>
+              <Input
+                id="shop-due"
+                type="date"
+                value={form.dueDate}
+                onChange={(event) => set('dueDate')(event.target.value)}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="shop-details">{t('shopping.editor.detailsLabel')}</Label>
+              <Textarea
+                id="shop-details"
+                value={form.details}
+                onChange={(event) => set('details')(event.target.value)}
+                placeholder={t('shopping.editor.detailsPlaceholder')}
+                rows={3}
+              />
+            </div>
+
+            <div className="flex min-h-11 items-center gap-3 rounded-lg border border-border bg-card px-3 py-2.5">
+              <Checkbox
+                id="shop-purchased"
+                checked={form.purchased}
+                onCheckedChange={(checked) => set('purchased')(checked === true)}
+              />
+              <label htmlFor="shop-purchased" className="text-sm font-medium">
+                {t('shopping.editor.purchasedLabel')}
+              </label>
+            </div>
+
+            <SheetFooter>
+              {item && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="text-destructive sm:mr-auto"
+                  onClick={() => void remove()}
+                >
+                  <Trash2 aria-hidden className="h-4 w-4" />
+                  {t('common.delete')}
+                </Button>
+              )}
+              <Button type="button" variant="outline" onClick={() => requestOpenChange(false)}>
                 {t('common.cancel')}
               </Button>
-            </SheetClose>
-            <Button type="submit" disabled={saving || !text.trim()}>
-              {t('common.save')}
-            </Button>
-          </SheetFooter>
-        </form>
-      </SheetContent>
-    </Sheet>
+              <Button type="submit" disabled={saving || !form.text.trim()}>
+                {t('common.save')}
+              </Button>
+            </SheetFooter>
+          </form>
+        </SheetContent>
+      </Sheet>
+      {discardDialog}
+    </>
   )
 }

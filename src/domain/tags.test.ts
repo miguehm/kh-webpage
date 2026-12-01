@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 import {
   mergeTags,
   normalizeTags,
+  parseTagInput,
   parseTagsFromText,
+  tagInputOverflows,
   toggleTag,
 } from './tags'
 
@@ -32,5 +34,13 @@ describe('tags', () => {
     expect(mergeTags(['casa'], ['urgente', 'casa'])).toEqual(['casa', 'urgente'])
     expect(toggleTag(['casa'], 'casa')).toEqual([])
     expect(toggleTag(['casa'], 'urgente')).toEqual(['casa', 'urgente'])
+  })
+
+  it('parses the editor tag field and reports overflow', () => {
+    expect(parseTagInput('#Casa, urgente  casa')).toEqual(['casa', 'urgente'])
+    const eleven = Array.from({ length: 11 }, (_, index) => `t${index}`).join(', ')
+    expect(parseTagInput(eleven)).toHaveLength(10)
+    expect(tagInputOverflows(eleven)).toBe(true)
+    expect(tagInputOverflows('a, b, a')).toBe(false)
   })
 })

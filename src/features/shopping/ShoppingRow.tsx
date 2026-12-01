@@ -1,10 +1,11 @@
-import { CalendarDays, Check, ChevronRight } from 'lucide-react'
+import { CalendarDays } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { ShoppingView } from '../../db/hooks'
 import { isOverdue } from '../../domain/dates'
 import { useFormatters } from '../../i18n/useFormatters'
 import { cn } from '../../lib/cn'
 import { Badge } from '../../components/ui/badge'
+import { Checkbox } from '../../components/ui/checkbox'
 
 export function ShoppingRow({
   item,
@@ -25,24 +26,9 @@ export function ShoppingRow({
 
   return (
     <article className="flex items-start gap-3 border-b border-border/70 py-3 last:border-b-0">
-      <button
-        type="button"
-        className="mt-0.5 grid h-11 w-11 place-items-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        onClick={(event) => {
-          event.stopPropagation()
-          onToggle()
-        }}
-        aria-label={item.purchased ? t('shopping.row.markPending') : t('shopping.row.markPurchased')}
-      >
-        <span
-          className={cn(
-            'grid h-6 w-6 place-items-center rounded-[7px] border-2 border-border bg-card shadow-sm transition-colors',
-            item.purchased && 'border-accent bg-accent text-accent-foreground',
-          )}
-        >
-          {item.purchased && <Check className="h-4 w-4 stroke-[3]" />}
-        </span>
-      </button>
+      <div className="mt-0.5 grid h-11 w-11 shrink-0 place-items-center">
+        <Checkbox checked={item.purchased} onCheckedChange={onToggle} aria-label={item.title} />
+      </div>
 
       <button
         type="button"
@@ -62,27 +48,27 @@ export function ShoppingRow({
             {formatMXN(item.price_minor)}
           </span>
           {item.hasPending && (
-            <span
-              className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-primary"
-              title={t('shopping.row.pendingSync')}
-            />
+            <>
+              <span aria-hidden className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
+              <span className="sr-only">{t('shopping.row.pendingSync')}</span>
+            </>
           )}
         </span>
 
         <span className="mt-1.5 flex flex-wrap items-center gap-1.5">
           {quantity && (
-            <span className="tabular text-[11px] font-semibold text-foreground/70">
+            <span className="tabular text-xs font-semibold text-foreground/70">
               {quantity}
             </span>
           )}
           {item.due_date && (
             <Badge variant={overdue ? 'destructive' : 'outline'}>
-              <CalendarDays className="mr-1 h-3 w-3" />
+              <CalendarDays aria-hidden className="mr-1 h-3 w-3" />
               {formatDueDate(item.due_date)}
             </Badge>
           )}
           {item.tags.map((tag) => (
-            <span key={tag} className="text-[11px] font-medium text-muted-foreground">
+            <span key={tag} className="text-xs font-medium text-muted-foreground">
               #{tag}
             </span>
           ))}
@@ -95,7 +81,6 @@ export function ShoppingRow({
         )}
       </button>
 
-      <ChevronRight className="mt-2 h-4 w-4 shrink-0 text-muted-foreground/60" />
     </article>
   )
 }

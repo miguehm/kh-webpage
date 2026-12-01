@@ -13,7 +13,12 @@ import {
   SheetHeader,
   SheetTitle,
 } from '../../components/ui/sheet'
-import { DetailField, DetailSection, DetailTags } from '../shared/DetailPrimitives'
+import {
+  DetailAdvanced,
+  DetailField,
+  DetailSection,
+  DetailTags,
+} from '../shared/DetailPrimitives'
 
 export function ShoppingDetailSheet({
   open,
@@ -43,9 +48,9 @@ export function ShoppingDetailSheet({
           <div className="mb-2 flex flex-wrap items-center gap-1.5">
             <Badge variant={item.purchased ? 'accent' : overdue ? 'destructive' : 'outline'}>
               {item.purchased ? (
-                <CheckCircle2 className="mr-1 h-3 w-3" />
+                <CheckCircle2 aria-hidden className="mr-1 h-3 w-3" />
               ) : (
-                <Circle className="mr-1 h-3 w-3" />
+                <Circle aria-hidden className="mr-1 h-3 w-3" />
               )}
               {item.purchased
                 ? t('shopping.detail.purchased')
@@ -57,24 +62,18 @@ export function ShoppingDetailSheet({
           </div>
           <SheetTitle>{item.title}</SheetTitle>
           <SheetDescription>
-            {quantity} · {formatMXN(item.price_minor)}
+            {quantity} ·{' '}
+            {item.price_minor != null ? formatMXN(item.price_minor) : t('shopping.detail.noPrice')}
           </SheetDescription>
         </SheetHeader>
 
         <div className="space-y-1">
           <DetailSection title={t('shopping.detail.purchase')}>
             <dl>
-              <DetailField label={t('shopping.detail.quantity')} tabular>
-                {quantity}
-              </DetailField>
-              <DetailField label={t('shopping.detail.total')} tabular>
-                {item.price_minor != null ? formatMXN(item.price_minor) : t('shopping.detail.noPrice')}
-              </DetailField>
-              <DetailField label={t('shopping.detail.currency')}>{item.currency}</DetailField>
               <DetailField label={t('shopping.detail.dueDate')}>
                 {item.due_date ? (
                   <span className="inline-flex items-center gap-1">
-                    <CalendarDays className="h-3.5 w-3.5 text-muted-foreground" />
+                    <CalendarDays aria-hidden className="h-3.5 w-3.5 text-muted-foreground" />
                     {formatDueDate(item.due_date)}
                   </span>
                 ) : (
@@ -84,11 +83,6 @@ export function ShoppingDetailSheet({
               {item.purchased_at && (
                 <DetailField label={t('shopping.detail.purchasedAt')}>{formatDateTime(item.purchased_at)}</DetailField>
               )}
-              <DetailField label={t('shopping.detail.created')}>{formatDateTime(item.created_at)}</DetailField>
-              <DetailField label={t('shopping.detail.updated')}>{formatDateTime(item.updated_at)}</DetailField>
-              <DetailField label={t('shopping.detail.revision')} tabular>
-                {item.revision}
-              </DetailField>
             </dl>
           </DetailSection>
 
@@ -105,6 +99,19 @@ export function ShoppingDetailSheet({
               <p className="text-sm text-muted-foreground">{t('common.noNotes')}</p>
             )}
           </DetailSection>
+
+          <DetailAdvanced>
+            <DetailField label={t('shopping.detail.currency')}>{item.currency}</DetailField>
+            <DetailField label={t('shopping.detail.created')}>
+              {formatDateTime(item.created_at)}
+            </DetailField>
+            <DetailField label={t('shopping.detail.updated')}>
+              {formatDateTime(item.updated_at)}
+            </DetailField>
+            <DetailField label={t('shopping.detail.revision')} tabular>
+              {item.revision}
+            </DetailField>
+          </DetailAdvanced>
         </div>
 
         <SheetFooter>
@@ -114,14 +121,14 @@ export function ShoppingDetailSheet({
             className="text-destructive sm:mr-auto"
             onClick={onDelete}
           >
-            <Trash2 className="h-4 w-4" />
+            <Trash2 aria-hidden className="h-4 w-4" />
             {t('common.delete')}
           </Button>
           <Button type="button" variant="outline" onClick={onToggle}>
             {item.purchased ? t('shopping.detail.markPending') : t('shopping.detail.markPurchased')}
           </Button>
           <Button type="button" onClick={onEdit}>
-            <Pencil className="h-4 w-4" />
+            <Pencil aria-hidden className="h-4 w-4" />
             {t('common.edit')}
           </Button>
         </SheetFooter>

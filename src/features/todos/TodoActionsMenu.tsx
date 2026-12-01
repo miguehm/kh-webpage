@@ -43,7 +43,7 @@ export function TodoActionsMenu({
             className,
           )}
         >
-          <MoreHorizontal className="h-5 w-5" />
+          <MoreHorizontal aria-hidden className="h-5 w-5" />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">

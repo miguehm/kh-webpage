@@ -1,4 +1,4 @@
-import { CalendarDays, CheckCircle2, Circle, ListTree, Pencil, Trash2 } from 'lucide-react'
+import { CheckCircle2, Circle, ListTree, Pencil, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { TodoView } from '../../db/hooks'
 import { isOverdue } from '../../domain/dates'
@@ -14,7 +14,12 @@ import {
   SheetHeader,
   SheetTitle,
 } from '../../components/ui/sheet'
-import { DetailField, DetailSection, DetailTags } from '../shared/DetailPrimitives'
+import {
+  DetailAdvanced,
+  DetailField,
+  DetailSection,
+  DetailTags,
+} from '../shared/DetailPrimitives'
 
 export function TodoDetailSheet({
   open,
@@ -47,9 +52,9 @@ export function TodoDetailSheet({
           <div className="mb-2 flex flex-wrap items-center gap-1.5">
             <Badge variant={todo.done ? 'accent' : overdue ? 'destructive' : 'outline'}>
               {todo.done ? (
-                <CheckCircle2 className="mr-1 h-3 w-3" />
+                <CheckCircle2 aria-hidden className="mr-1 h-3 w-3" />
               ) : (
-                <Circle className="mr-1 h-3 w-3" />
+                <Circle aria-hidden className="mr-1 h-3 w-3" />
               )}
               {todo.done
                 ? t('todos.detail.done')
@@ -60,7 +65,7 @@ export function TodoDetailSheet({
             {todo.hasPending && <Badge variant="default">{t('common.unsynced')}</Badge>}
             {progress && progress.total > 0 && (
               <Badge variant={progress.done === progress.total ? 'accent' : 'outline'}>
-                <ListTree className="mr-1 h-3 w-3" />
+                <ListTree aria-hidden className="mr-1 h-3 w-3" />
                 {progress.done}/{progress.total}
               </Badge>
             )}
@@ -72,28 +77,15 @@ export function TodoDetailSheet({
         </SheetHeader>
 
         <div className="space-y-1">
-          <DetailSection title={t('todos.detail.status')}>
-            <dl>
-              <DetailField label={t('todos.detail.dueDate')}>
-                {todo.due_date ? (
-                  <span className="inline-flex items-center gap-1">
-                    <CalendarDays className="h-3.5 w-3.5 text-muted-foreground" />
-                    {formatDueDate(todo.due_date)}
-                  </span>
-                ) : (
-                  t('todos.detail.noDate')
-                )}
-              </DetailField>
-              <DetailField label={t('todos.detail.created')}>{formatDateTime(todo.created_at)}</DetailField>
-              <DetailField label={t('todos.detail.updated')}>{formatDateTime(todo.updated_at)}</DetailField>
-              {todo.done_at && (
-                <DetailField label={t('todos.detail.completed')}>{formatDateTime(todo.done_at)}</DetailField>
-              )}
-              <DetailField label={t('common.revision')} tabular>
-                {todo.revision}
-              </DetailField>
-            </dl>
-          </DetailSection>
+          {todo.done && todo.done_at && (
+            <DetailSection title={t('todos.detail.status')}>
+              <dl>
+                <DetailField label={t('todos.detail.completed')}>
+                  {formatDateTime(todo.done_at)}
+                </DetailField>
+              </dl>
+            </DetailSection>
+          )}
 
           <DetailSection title={t('todos.detail.tags')}>
             <DetailTags tags={todo.tags} />
@@ -108,6 +100,18 @@ export function TodoDetailSheet({
               <p className="text-sm text-muted-foreground">{t('common.noNotes')}</p>
             )}
           </DetailSection>
+
+          <DetailAdvanced>
+            <DetailField label={t('todos.detail.created')}>
+              {formatDateTime(todo.created_at)}
+            </DetailField>
+            <DetailField label={t('todos.detail.updated')}>
+              {formatDateTime(todo.updated_at)}
+            </DetailField>
+            <DetailField label={t('common.revision')} tabular>
+              {todo.revision}
+            </DetailField>
+          </DetailAdvanced>
         </div>
 
         <SheetFooter>
@@ -117,12 +121,12 @@ export function TodoDetailSheet({
             className="text-destructive sm:mr-auto"
             onClick={onDelete}
           >
-            <Trash2 className="h-4 w-4" />
+            <Trash2 aria-hidden className="h-4 w-4" />
             {t('common.delete')}
           </Button>
           {onOpenSubtasks && progress && progress.total > 0 && (
             <Button type="button" variant="secondary" onClick={onOpenSubtasks}>
-              <ListTree className="h-4 w-4" />
+              <ListTree aria-hidden className="h-4 w-4" />
               {t('todos.row.openSubtasks')}
             </Button>
           )}
@@ -130,7 +134,7 @@ export function TodoDetailSheet({
             {todo.done ? t('todos.detail.markPending') : t('todos.detail.markDone')}
           </Button>
           <Button type="button" onClick={onEdit}>
-            <Pencil className="h-4 w-4" />
+            <Pencil aria-hidden className="h-4 w-4" />
             {t('common.edit')}
           </Button>
         </SheetFooter>

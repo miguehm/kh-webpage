@@ -92,3 +92,21 @@ export function toggleTag(tags: string[], tag: string): string[] {
 export function primaryTag(tags: string[]): string {
   return tags[0] ?? ''
 }
+
+function splitTagInput(input: string): string[] {
+  return input
+    .split(/[,\s]+/)
+    .map((tag) => tag.replace(/^#/, '').trim())
+    .filter(Boolean)
+}
+
+/** Parses the comma/space separated tag field of the editors. */
+export function parseTagInput(input: string): string[] {
+  return normalizeTags(splitTagInput(input))
+}
+
+/** True when the field holds more valid tags than `MAX_TAGS` (extras are dropped). */
+export function tagInputOverflows(input: string): boolean {
+  const valid = new Set(splitTagInput(input).map(normalizeTag).filter(isValidTag))
+  return valid.size > MAX_TAGS
+}
