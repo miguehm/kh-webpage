@@ -222,6 +222,22 @@ Backend de referencia: hnmd 2.0.0.
   fila, scope, Ajustes, confirmación y sheet en tablet.
 - [ ] Revisión manual con TalkBack y teclado en dispositivo.
 
+### F27 — Alta con botón flotante
+
+- [x] DESIGN.md y AGENTS.md: FAB como único alta en pantallas de lista.
+- [x] Componente `Fab` (56 px, alineado a la columna, sobre la nav y el
+  `safe-area`) y hook `useKeyboardOpen` sin dependencias.
+- [x] Tareas, scope (deshabilitado en `MAX_SUBTASKS`) y Compras (abre el editor
+  con el texto del añadido rápido); sin botón de alta en la cabecera.
+- [x] Oculto con sheet abierto o teclado visible; `pb` del shell suficiente para
+  que la última fila quede libre.
+- [x] Tests del `Fab`: nombre, deshabilitado, `inert` con sheet y oculto con
+  foco en táctil (no en escritorio).
+- [x] Gates (2026-11-30): lint, 57 tests, build y `android:build`; capturas
+  390/900 px claro/oscuro (última fila libre, alineado a la columna, oculto
+  con el editor abierto).
+- [ ] Prueba en dispositivo Android: teclado real y barra de gestos.
+
 ## Deuda
 
 - [ ] Claves i18n sin uso previas a F21 (`common.add`, `common.taskCount`,

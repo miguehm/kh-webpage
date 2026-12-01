@@ -23,7 +23,8 @@ Verificación manual mínima:
 
 - `/todos` no muestra subtareas.
 - El badge de progreso abre `/todos/:id`.
-- `+` dentro del scope crea una hija del padre, no una raíz.
+- El FAB `+` dentro del scope crea una hija del padre, no una raíz.
+- El FAB no tapa el `⋯` de la última fila y se oculta con el teclado abierto.
 - `Subir/Bajar` cambia el orden visible y deshabilita el borde.
 - Offline: crear, mover y marcar; al reconectar no quedan ops pendientes.
 - Controles táctiles ≥ 44 px y foco visible; modo oscuro legible.

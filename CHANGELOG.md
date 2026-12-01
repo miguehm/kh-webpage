@@ -21,6 +21,9 @@ Todas las fechas usan ISO 8601. El proyecto sigue SemVer para la app web/Android
 
 ### Añadido
 
+- Botón flotante (`Fab`) como único alta en Compras, Tareas y subtareas; se
+  oculta con un sheet abierto o el teclado visible. La cabecera ya no lleva
+  botón de alta.
 - `Chip`, `IconButton`, `ConfirmSheet`, `AppToaster`, `useDiscardGuard` y
   `useTodoActions`.
 - Confirmación para vaciar comprados, borrar datos locales, revocar

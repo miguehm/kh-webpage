@@ -73,8 +73,11 @@ el gesto principal es añadir o marcar en un toque.
 - Barra inferior fija con tres destinos: Compras, Tareas, Ajustes.
 - `safe-area-inset` respetado arriba y abajo.
 - Añadido rápido como campo persistente en Compras; editor completo en sheet.
-  Cada pantalla tiene un solo botón de alta en la cabecera (más el añadido
-  rápido en Compras y la acción del estado vacío).
+- Alta con FAB: cada pantalla de lista (Compras, Tareas, scope de subtareas)
+  tiene un único botón flotante `+` abajo a la derecha, en la zona del pulgar.
+  La cabecera no lleva botón de alta. El FAB abre el editor completo; en
+  Compras el añadido rápido sigue siendo el atajo de un toque y el estado vacío
+  conserva su acción. Ajustes y Onboarding no tienen FAB.
 - Sheets inferiores con drag handle visual, máximo 92dvh y scroll interno.
 - Los tags de sección van como overline; los tags de fila van en minúsculas y
   sin caja para no competir.
@@ -101,6 +104,12 @@ Un solo modelo en Compras, Tareas y el scope de subtareas:
   `accent`, `link`; tamaños 44/36/48 px. `sm` (36 px) solo con área táctil
   extendida o dentro de un contenedor que ya da 44 px.
 - **IconButton:** botón de icono de 44 px con `aria-label` obligatorio.
+- **Fab:** 56 × 56 px, `rounded-xl`, `bg-primary`, icono `+`, `shadow-soft`
+  (superficie flotante) y `aria-label` igual al título del editor que abre.
+  Se alinea a la columna de 560 px, 16 px por encima de la barra inferior y del
+  `safe-area`. `z-40`: sobre la barra de filtros, bajo sheets y menús. Se oculta
+  (con `inert`) mientras hay un sheet abierto o el teclado en pantalla está
+  visible. En el DOM va justo después de la cabecera.
 - **Chip:** filtro conmutables con `aria-pressed`; visual de 32 px, área de
   44 px.
 - **Checkbox:** Radix, borde 2 px en `control`; al marcar, oliva. Las filas usan
